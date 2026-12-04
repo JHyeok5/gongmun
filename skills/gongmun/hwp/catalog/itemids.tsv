@@ -1,0 +1,3 @@
+SetID	TypedName	ItemID	v11	v13	근거
+CharShape	OutLineType	OutlineType	✓	✓	두 판 모두 ItemExist('OutlineType')=True·'OutLineType'=False, SetItem('OutLineType') 무시·형식 대입은 먹음
+HeaderFooter	type	Type	✓	✓	lab/itemids.ps1 두 판

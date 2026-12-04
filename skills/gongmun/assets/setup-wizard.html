@@ -1,0 +1,279 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>공문서 작업 세트 — 설정 마법사</title>
+<style>
+  :root{--ink:#1a1a1a;--sub:#6b6b6b;--line:#e2ddd4;--bg:#faf8f4;--card:#ffffff;--acc:#3d5a80;--warn:#9a3b3b;}
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--ink);
+       font-family:"Malgun Gothic","Apple SD Gothic Neo","Noto Sans KR",sans-serif;
+       font-size:15px;line-height:1.65}
+  .wrap{max-width:860px;margin:0 auto;padding:36px 20px 80px}
+  h1{font-size:24px;margin:0 0 4px}
+  .sub{color:var(--sub);margin:0 0 28px}
+  fieldset{border:1px solid var(--line);border-radius:10px;background:var(--card);
+           padding:18px 20px 20px;margin:0 0 18px}
+  legend{font-weight:700;padding:0 8px;font-size:15px}
+  label{display:block;font-weight:600;margin:12px 0 4px}
+  .hint{font-weight:400;color:var(--sub);font-size:13px;margin-left:6px}
+  input[type=text],textarea{width:100%;padding:9px 11px;border:1px solid var(--line);
+    border-radius:7px;font:inherit;background:#fff}
+  input:focus,textarea:focus{outline:2px solid var(--acc);outline-offset:0;border-color:var(--acc)}
+  textarea{resize:vertical}
+  table{width:100%;border-collapse:collapse;margin-top:8px}
+  th,td{border:1px solid var(--line);padding:6px 8px;text-align:left;font-size:14px}
+  th{background:#f3efe8;font-weight:600}
+  td input{border:none;width:100%;padding:4px 2px;font:inherit;background:transparent}
+  td input:focus{outline:1px solid var(--acc)}
+  .rowbtn{border:none;background:none;color:var(--warn);cursor:pointer;font-size:15px}
+  button.add{margin-top:8px;border:1px dashed var(--line);background:#fff;border-radius:7px;
+             padding:6px 14px;cursor:pointer;font:inherit;color:var(--acc)}
+  .actions{display:flex;gap:12px;align-items:center;margin:26px 0 10px;flex-wrap:wrap}
+  button.go{background:var(--acc);color:#fff;border:none;border-radius:9px;
+            padding:12px 26px;font:inherit;font-weight:700;font-size:16px;cursor:pointer}
+  button.go:hover{filter:brightness(1.08)}
+  button.copy{background:#fff;border:1px solid var(--line);border-radius:9px;
+              padding:12px 20px;font:inherit;cursor:pointer}
+  #preview{width:100%;height:320px;font:12.5px/1.5 Consolas,Menlo,monospace;white-space:pre;
+           display:none;margin-top:10px}
+  .note{background:#f3efe8;border-radius:9px;padding:12px 16px;font-size:14px;margin:0 0 20px}
+  .done{display:none;background:#eaf3ea;border:1px solid #bcd8bc;border-radius:9px;
+        padding:14px 16px;margin-top:14px}
+  code{background:#f3efe8;border-radius:4px;padding:1px 5px;font-size:13px}
+  ol{margin:6px 0 0;padding-left:20px}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>공문서 작업 세트 — 설정 마법사</h1>
+  <p class="sub">우리 기관 값을 채우면 <code>_설정.md</code> 파일을 만들어 드립니다. 인터넷 연결이 필요 없습니다.</p>
+
+  <div class="note">
+    <b>칸은 비어 있습니다.</b> 회색 글씨는 <b>모양 예시</b>일 뿐이니 자기 기관 값을 넣으세요.
+    폴더 이름 형식·문서명 조어·「1. 관련」 표기는 <b>흔한 기본값</b>으로 함께 들어갑니다 — 기관에서 다르게 쓰면 AI에게 말씀하세요. 그 자리에서 고칩니다.<br>줄 나눔·날짜 모양처럼 <b>공문을 쓰는 방식</b>은 여기서 묻지 않습니다 — 결재본을 넣어 주시면 거기서 읽고 여쭙니다.<br><br>
+    <b>기본 파일 포맷은 HWPX</b>입니다 — 레퍼런스·산출물·규정 첨부 전부 <code>.hwpx</code> 로 다룹니다.
+    (<code>.hwp</code>·PDF만 있으면 한글에서 「다른 이름으로 저장 → *.hwpx」)
+  </div>
+
+  <fieldset>
+    <legend>1. 기관</legend>
+    <label>기관명</label>
+    <input type="text" id="org" value="" placeholder="예: ○○기관">
+    <label>부서<span class="hint">결재를 올리는 부서</span></label>
+    <input type="text" id="dept" value="" placeholder="예: ○○지원과 (○○센터)">
+    <label>결재번호 접두어<span class="hint">전자결재 문서번호 앞부분. 예: ○○과-1458 의 「○○과-」</span></label>
+    <input type="text" id="prefix" value="" placeholder="예: ○○지원과-">
+  </fieldset>
+
+  <fieldset>
+    <legend>2. 사업명 어휘 <span class="hint">폴더 라벨 [사업명 미결재] 에 쓰는 낱말 — 한 줄에 하나</span></legend>
+    <label>우리가 결재를 올리는 사업</label>
+    <textarea id="projects" rows="3" placeholder="한 줄에 하나. 폴더 라벨에 그대로 쓰입니다&#10;예)&#10;○○사업&#10;△△사업"></textarea>
+    <label>문서를 보내오는 기관·주체<span class="hint">[○○ 수신] 라벨에 쓰는 낱말</span></label>
+    <textarea id="senders" rows="2" placeholder="한 줄에 하나&#10;예)&#10;주관사&#10;재단&#10;협의회"></textarea>
+  </fieldset>
+
+  <fieldset>
+    <legend>3. 예산 비목 <span class="hint">★ 가장 중요합니다 — 비목이 틀려 반려된 실제 사례가 있습니다</span></legend>
+    <div class="note" style="margin:10px 0 4px">
+      <b>표는 비어 있습니다.</b> 비목은 사업(재원)마다 다르고 규정이 여러 개일 수 있어
+      기본값을 넣어 두지 않았습니다 — <b>남의 기관 비목을 그대로 쓰면 그것이 곧 반려 사유입니다.</b><br><br>
+      <b>사업별 규정 파일이 있으면 여기 적지 말고, 「공문서 설치」 때 <code>.hwpx</code> 로 첨부하세요.</b>
+      AI가 전문을 읽고 <code>_설정.md</code> §7에 사업별로 정리해 저장합니다.<br><br>
+      규정을 지금 확인할 수 없다면 아래 버튼으로 <b>흔한 예시</b>를 넣고 시작해도 됩니다.
+      <b>반드시 자기 기관 규정으로 확인하세요.</b>
+    </div>
+    <table id="bimok">
+      <thead><tr><th style="width:55%">지출</th><th>비목</th><th style="width:34px"></th></tr></thead>
+      <tbody>
+        <tr><td><input placeholder="예: 학생 여비·교통비"></td><td><input placeholder="예: 운영비(기타운영비)"></td><td><button class="rowbtn" onclick="delRow(this)">✕</button></td></tr>
+        <tr><td><input></td><td><input></td><td><button class="rowbtn" onclick="delRow(this)">✕</button></td></tr>
+      </tbody>
+    </table>
+    <button class="add" onclick="addRow()">+ 줄 추가</button>
+    <button class="add" onclick="fillExample()" style="margin-left:6px">흔한 예시 채우기</button>
+
+    <label style="margin-top:16px">사업별 규정 파일 첨부<span class="hint"><b>.hwpx</b> 만 — 여러 개 가능. AI가 설치 때 전문을 읽고 사업별로 저장합니다</span></label>
+    <input type="file" id="rulefiles" multiple accept=".hwpx,.hwp,.pdf" onchange="listRules()">
+    <div id="rulelist" style="font-size:14px;margin-top:6px"></div>
+    <div class="hint" style="margin-top:4px">브라우저는 파일을 폴더에 넣어 줄 수 없습니다 — 선택한 파일을
+    세트 폴더의 <code>_규정/</code> 에 복사해 두시면, 「공문서 설치」 때 AI가 자동으로 찾아 읽습니다.
+    (파일 목록은 만들어지는 <code>_설정.md</code> 에 「반영 대기」로 기록됩니다)</div>
+    <label style="margin-top:14px">비목 관련 주의사항<span class="hint">한 줄에 하나. 그대로 검사 근거가 됩니다</span></label>
+    <textarea id="bimokNote" rows="2" placeholder="한 줄에 하나. 그대로 검사 근거가 됩니다&#10;예) 학생에게 나가는 여비를 국내여비로 잡지 않는다"></textarea>
+  </fieldset>
+
+  <fieldset>
+    <legend>4. 폴더 계층 <span class="hint">사업 폴더와 결재 건 사이에 한 층이 더 있나요?</span></legend>
+    <label>중간 층 이름<span class="hint">한 줄에 하나. <b>없으면 비워 두세요</b> — 사업 폴더 바로 아래 결재 건이 오는 쪽이 더 흔합니다</span></label>
+    <textarea id="tiers" rows="3" placeholder="예)&#10;1기&#10;2기&#10;공통"></textarea>
+  </fieldset>
+
+  <fieldset>
+    <legend>5. 결재 목록 파일 <span class="hint">「1. 관련」 결재번호의 정본</span></legend>
+    <label>전자결재에서 내려받는 기안 목록 파일 이름<span class="hint">내려받을 수 없어도 <b>그대로 두세요</b> — 파일이 실제로 없으면 설치 때 「결재 목록.md」 틀을 만들어 결재가 날 때마다 AI가 채웁니다</span></label>
+    <input type="text" id="xls" value="" placeholder="기안한문서.xls (비워 두면 이 이름을 씁니다)">
+  </fieldset>
+
+  <div class="actions">
+    <button class="go" onclick="makeFile()">_설정.md 만들기 (다운로드)</button>
+    <button class="copy" onclick="preview()">미리보기</button>
+  </div>
+  <textarea id="preview" readonly></textarea>
+
+  <div class="done" id="done">
+    <b>내려받았습니다.</b> 다음 두 가지만 하면 세팅 끝입니다.
+    <ol>
+      <li>내려받은 <code>_설정.md</code> 를 <b>공문서 작업 세트 폴더 맨 위</b>에 넣으세요 (같은 이름이 있으면 바꿔치기)</li>
+      <li>AI 대화에서 <b>「공문서 설치」</b> 라고 말하세요 — 비목 규정 파일(<code>.hwpx</code>)과
+          레퍼런스(기결재 <code>.hwpx</code>) 등록까지 마저 안내합니다</li>
+    </ol>
+  </div>
+</div>
+
+<script>
+function addRow(){
+  var tb=document.querySelector('#bimok tbody');
+  var tr=document.createElement('tr');
+  tr.innerHTML='<td><input></td><td><input></td><td><button class="rowbtn" onclick="delRow(this)">✕</button></td>';
+  tb.appendChild(tr);
+}
+function delRow(b){ b.closest('tr').remove(); }
+// ★ 기본값으로 넣지 않고 **눌러야** 들어온다 — 남의 기관 비목이 그대로 굳는 것을 막는다
+function fillExample(){
+  var ex=[['학생 여비·교통비·참가 실비','운영비(기타운영비)'],
+          ['실무자(교직원·연구원) 출장비','여비(국내여비)'],
+          ['프로그램 참가비·분담금 (신분 무관)','운영비(일반용역비)'],
+          ['물품·인쇄·소모품','운영비(일반수용비)']];
+  var tb=document.querySelector('#bimok tbody'); tb.innerHTML='';
+  ex.forEach(function(r){
+    var tr=document.createElement('tr');
+    tr.innerHTML='<td><input></td><td><input></td><td><button class="rowbtn" onclick="delRow(this)">✕</button></td>';
+    tr.cells[0].querySelector('input').value=r[0];
+    tr.cells[1].querySelector('input').value=r[1];
+    tb.appendChild(tr);
+  });
+  if(!document.getElementById('bimokNote').value.trim()){
+    document.getElementById('bimokNote').value=
+      '학생에게 나가는 여비를 국내여비로 잡지 않는다 — 국내여비는 소속 직원의 출장 비목이다\n'+
+      '예산표에 학생과 실무자가 함께 나오면 줄을 나눈다 — 금액이 같아도 비목이 다르면 한 줄에 묶지 않는다';
+  }
+  alert('흔한 예시를 넣었습니다.\n\n★ 반드시 자기 기관 규정으로 확인하세요 — 비목이 틀리면 반려됩니다.');
+}
+var ruleNames=[];
+function listRules(){
+  var fs=document.getElementById('rulefiles').files, out=[], ok=[];
+  for(var i=0;i<fs.length;i++){
+    var n=fs[i].name, good=/\.hwpx$/i.test(n);
+    out.push((good?'✅ ':'⚠ ')+n+(good?'':' — <b style="color:var(--warn)">hwpx가 아닙니다.</b> 한글에서 「다른 이름으로 저장 → *.hwpx」 후 다시 선택'));
+    if(good) ok.push(n);
+  }
+  ruleNames=ok;
+  document.getElementById('rulelist').innerHTML=out.join('<br>');
+}
+function lines(id){
+  return document.getElementById(id).value.split('\n').map(function(s){return s.trim();}).filter(Boolean);
+}
+function esc(s){ return (s||'').trim(); }
+
+function build(){
+  var org=esc(document.getElementById('org').value)||'(기관명)';
+  var dept=esc(document.getElementById('dept').value)||'(부서)';
+  var pre=esc(document.getElementById('prefix').value)||'(접두어-)';
+  var xls=esc(document.getElementById('xls').value)||'기안한문서.xls';
+  var prj=lines('projects'); if(!prj.length) prj=['(사업명)'];
+  var snd=lines('senders'); if(!snd.length) snd=['(수신기관)'];
+  var p1=prj[0];
+  var rows=[];
+  document.querySelectorAll('#bimok tbody tr').forEach(function(tr){
+    var a=tr.cells[0].querySelector('input').value.trim();
+    var b=tr.cells[1].querySelector('input').value.trim();
+    if(a&&b) rows.push([a,b]);
+  });
+  var notes=lines('bimokNote');
+  var today=new Date(); var d=today.getFullYear()+'-'+String(today.getMonth()+1).padStart(2,'0')+'-'+String(today.getDate()).padStart(2,'0');
+
+  var xlsRow = '최상위 `'+xls+'` — 전자결재 「기안한문서」 내보내기. **파일이 없으면 `결재 목록.md` 를 만들어 대행하고 결재가 날 때마다 AI가 채운다**';
+  var md='';
+  md+='# _설정 — 우리 기관 값\n\n';
+  md+='**스킬은 이 파일을 읽는다.** 기관이 바뀌면 이 파일만 갈면 나머지는 그대로 통한다.\n\n';
+  md+='> **★ 이 파일은 살아 있다.** 새 사업명·수신기관·접두어·비목이 나타나면 AI가 해당 절을 갱신하고\n';
+  md+='> 「9. 변경 기록」에 한 줄을 남긴 뒤 알린다. 사용자가 「부서 바뀌었어」라고 말해도 같다. 지우지 않고 덧붙인다.\n\n';
+  md+='작성 '+d+' · 설정 마법사로 생성 · 기준 **'+org+' '+dept+'**\n\n---\n\n';
+  md+='## 0. 파일 포맷\n\n**기본 파일 포맷은 HWPX다.** 레퍼런스·산출물·규정 첨부 전부 `.hwpx` 로 다룬다.\n';
+  md+='`.hwp`(구형)는 읽기만 된다 — 한글에서 **다른 이름으로 저장 → 한글 문서(*.hwpx)** 로 바꾼다.\n\n';
+  md+='## 1. 기관\n\n| 항목 | 값 |\n|---|---|\n';
+  md+='| 기관명 | '+org+' |\n| 부서 | '+dept+' |\n| 결재번호 접두어 | `'+pre+'` |\n';
+  md+='| 결재 목록 정본 | '+xlsRow+' |\n\n';
+  md+='## 2. 사업명 — 폴더 라벨에 쓰는 어휘\n\n```\n'+prj.join(' · ')+'\n```\n\n';
+  md+='받는 쪽 기관명은 그대로 쓴다 — '+snd.map(function(s){return '`'+s+'`';}).join(' ')+'.\n\n';
+  md+='## 3. 폴더 라벨\n\n기본 형식이다. 쓰던 폴더의 이름 체계를 물려받으면 AI가 이 절을 그 형식으로 고친다.\n\n```\n';
+  md+='{순번}. {문서명}[{사업명} {결재상태}]        2. 참가 계획(안)['+p1+' 미결재]\n';
+  md+='{순번}. {문서명}[{기관} 수신]                1. 운영 계획(안)['+snd[0]+' 수신]\n';
+  md+='{이름}[{주체} 제작]                          부수자료['+p1+' 제작]\n```\n\n';
+  md+='| 어휘 | 값 |\n|---|---|\n';
+  md+='| 결재상태 | `미결재` `기결재` **둘뿐** — `기안`·`발송`을 새로 만들지 않는다 |\n';
+  md+='| 출처 | `수신` `제작` — 결재 건이 아닌 폴더에만 |\n';
+  md+='| 하위 결재 건 | 형제는 `13-1.` `13-2.` 같은 층 · 종속(변경)은 `1.` ⊃ `1-1.` 중첩 |\n\n';
+  var tiers=lines('tiers');
+  if(tiers.length){
+    md+='## 4. 계층\n\n```\n{사업} / {중간 층} / {과업} / {N. 문서명[라벨]} / 파일\n```\n\n';
+    md+='| 중간 층 | |\n|---|---|\n';
+    tiers.forEach(function(x){ md+='| `'+x+'` | |\n'; });
+    md+='| `_보관` | 폐기 대기 |\n\n';
+    md+='> 이 층이 항상 있는 것은 아니다. 사업 폴더 바로 아래 결재 건이 오는 경우도 흔하다.\n\n';
+  } else {
+    md+='## 4. 계층\n\n```\n{사업} / {과업} / {N. 문서명[라벨]} / 파일\n```\n\n';
+    md+='중간 층을 쓰지 않는다. 사업 폴더 바로 아래에 결재 건이 온다.\n';
+    md+='나중에 기수·차수 구분이 필요해지면 이 절에 층 이름을 적고 AI에게 알린다.\n\n';
+  }
+  md+='## 5. 문서명 조어\n\n기본값이다 — 이 기관의 결재 제목이 다르게 지어져 있으면 그 말로 고친다.\n\n**수식어를 명사 앞에 붙인다.** 뒤에 매달지 않는다.\n\n';
+  md+='| ✘ | ✔ |\n|---|---|\n| 평가계획(안) 변경 | **평가 변경 계획(안)** |\n| 결과보고 수정 | **수정 결과보고** |\n\n';
+  md+='`변경본` `수정본` `최종본` 꼬리표를 쓰지 않는다. 「」는 문서 안·공문 제목에만, **폴더명에는 쓰지 않는다.**\n\n';
+  md+='## 6. 「1. 관련」 표기\n\n기본 모양이다 — 결재본의 근거 줄이 다르게 생겼으면 그 모양으로 고친다.\n\n```\n';
+  md+='근거 1건    1. 관련: '+pre+'1203(2026. 3. 16.) (선행 문서 제목)\n\n';
+  md+='근거 2건+   1. 관련\n              가. '+pre+'1203(2026. 3. 16.) …\n              나. '+pre+'1458(2026. 4. 7.) …\n```\n\n';
+  md+='- 근거가 늘거나 줄면 형식도 함께 바꾼다(한 줄 ↔ 항목)\n';
+  md+='- 날짜 마침표 뒤 빈칸의 종류(보통 빈칸·고정폭 빈칸)는 「문서 관행」 절의 「공문 날짜 빈칸」이 정한다\n';
+  md+='- 날짜는 **결재완료일자**다 — 기안일자가 아니다\n- 근거의 순서는 결재본을 따른다\n\n';
+  md+='## 7. ★ 비목 — 사업별로 갈린다\n\n';
+  md+='비목은 **사업(재원)마다 다르고, 한 사업이 여러 규정을 동시에 따를 수 있다.**\n\n';
+  md+='- **규정 파일(`.hwpx`)을 받으면 AI가 전문을 읽고 이 절에 사업별 절로 정리한다.** 원본은 `_규정/` 에 보관한다\n';
+  md+='- **우선순위** — 사업별 절이 공통(기본)을 이긴다. 규정끼리 충돌하면 **병기하고 사용자에게 묻는다**\n';
+  md+='- 예산표를 만들 때는 **그 사업의 절부터 대조한다**\n\n';
+  md+='### 공통 (기본값 — 해당 사업 절이 없을 때)\n\n| 지출 | 비목 |\n|---|---|\n';
+  rows.forEach(function(r){ md+='| '+r[0]+' | **'+r[1]+'** |\n'; });
+  md+='\n';
+  notes.forEach(function(n){ md+='> '+n+'\n'; });
+  if(ruleNames.length){
+    md+='\n### ★ 반영 대기 — 「공문서 설치」 때 AI가 읽는다\n\n';
+    md+='아래 파일을 세트 폴더의 `_규정/` 에 넣어 두면 설치 때 AI가 전문을 읽고 사업별 절로 정리한다.\n\n';
+    ruleNames.forEach(function(n){ md+='- [ ] `'+n+'`\n'; });
+    md+='\n';
+  }
+  md+='\n### (사업별 절 — 규정 파일을 받으면 여기에 추가된다)\n\n';
+  md+='```\n### {사업명} ({규정 체계})\n근거: _규정/{파일명}.hwpx · 반영일\n| 지출 | 비목 | 근거 조항 |\n> 주의사항 …\n```\n';
+  md+='\n## 8. 라벨 표기\n\n기본값이다 — 항목명을 붙여 쓰는지 벌려 쓰는지는 「문서 관행」 절의 「항목명 벌림」이 정한다. 아래는 붙여 쓰는 기관의 모양이다.\n\n';
+  md+='| ✘ | ✔ |\n|---|---|\n| 가. 변경 사유: | **가. 변경사유:** |\n| 일　　시: | **일시:** |\n| 주최·주관: | **주최주관:** |\n\n';
+  md+='남이 배포한 **빈 서식**(주관 기관·정부 양식)의 `성 명 :` `소 속 :`은 원문 그대로 둔다.\n\n';
+  md+='---\n\n## 9. 변경 기록 — AI가 갱신할 때마다 한 줄\n\n';
+  md+='| 일자 | 무엇을 | 근거 |\n|---|---|---|\n';
+  md+='| '+d+' | 최초 작성 (설정 마법사) | 사용자 입력 |\n';
+  return md;
+}
+function preview(){
+  var p=document.getElementById('preview');
+  p.value=build(); p.style.display='block';
+}
+function makeFile(){
+  var blob=new Blob([build()],{type:'text/markdown;charset=utf-8'});
+  var a=document.createElement('a');
+  a.href=URL.createObjectURL(blob); a.download='_설정.md';
+  document.body.appendChild(a); a.click(); a.remove();
+  document.getElementById('done').style.display='block';
+}
+</script>
+</body>
+</html>

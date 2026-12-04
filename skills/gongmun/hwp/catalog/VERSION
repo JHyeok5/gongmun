@@ -1,0 +1,16 @@
+[v11]
+hwp=11, 0, 0, 2129
+built=2026-10-11
+exe=C:\Program Files (x86)\Hnc\Office 2020\HOffice110\Bin\Hwp.exe
+tlb=C:\Program Files (x86)\Hnc\Office 2020\HOffice110\Bin\HwpObject.tlb
+actions=1735
+paramset_items=1785
+api=365
+[v13]
+hwp=13, 0, 0, 711
+built=2026-10-11
+exe=C:\Program Files (x86)\HNC\Office 2024\HOffice130\Bin\Hwp.exe
+tlb=C:\Program Files (x86)\HNC\Office 2024\HOffice130\Bin\HwpObject.tlb
+actions=1787
+paramset_items=1847
+api=386

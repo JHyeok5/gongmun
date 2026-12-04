@@ -1,0 +1,114 @@
+COM항목	COM값	XML자리	XML값 v11	XML값 v13
+CharShape.UnderlineType	0	charPr/underline@type	(요소 생략 = 기본값)	NONE
+CharShape.UnderlineType	1	charPr/underline@type	BOTTOM	BOTTOM
+CharShape.UnderlineType	2	charPr/underline@type	CENTER	CENTER
+CharShape.UnderlineType	3	charPr/underline@type	TOP	TOP
+CharShape.UnderlineShape	0	charPr/underline@shape (밑줄 켠 상태)	SOLID	SOLID
+CharShape.UnderlineShape	1	charPr/underline@shape (밑줄 켠 상태)	DOT	DOT
+CharShape.UnderlineShape	2	charPr/underline@shape (밑줄 켠 상태)	DASH	DASH
+CharShape.UnderlineShape	3	charPr/underline@shape (밑줄 켠 상태)	DASH_DOT	DASH_DOT
+CharShape.UnderlineShape	4	charPr/underline@shape (밑줄 켠 상태)	DASH_DOT_DOT	DASH_DOT_DOT
+CharShape.UnderlineShape	5	charPr/underline@shape (밑줄 켠 상태)	LONG_DASH	LONG_DASH
+CharShape.UnderlineShape	6	charPr/underline@shape (밑줄 켠 상태)	CIRCLE	CIRCLE
+CharShape.UnderlineShape	7	charPr/underline@shape (밑줄 켠 상태)	DOUBLE_SLIM	DOUBLE_SLIM
+CharShape.UnderlineShape	8	charPr/underline@shape (밑줄 켠 상태)	SLIM_THICK	SLIM_THICK
+CharShape.UnderlineShape	9	charPr/underline@shape (밑줄 켠 상태)	THICK_SLIM	THICK_SLIM
+CharShape.UnderlineShape	10	charPr/underline@shape (밑줄 켠 상태)	SLIM_THICK_SLIM	SLIM_THICK_SLIM
+CharShape.UnderlineShape	11	charPr/underline@shape (밑줄 켠 상태)	WAVE	WAVE
+CharShape.UnderlineShape	12	charPr/underline@shape (밑줄 켠 상태)	DOUBLEWAVE	DOUBLEWAVE
+CharShape.UnderlineShape	13	charPr/underline@shape (밑줄 켠 상태)	THICK3D	THICK3D
+CharShape.OutLineType (내부 이름 OutlineType)	0	charPr/outline@type	(요소 생략 = 기본값)	NONE
+CharShape.OutLineType (내부 이름 OutlineType)	1	charPr/outline@type	SOLID	SOLID
+CharShape.OutLineType (내부 이름 OutlineType)	2	charPr/outline@type	DOT	DOT
+CharShape.OutLineType (내부 이름 OutlineType)	3	charPr/outline@type	THICK	THICK
+CharShape.OutLineType (내부 이름 OutlineType)	4	charPr/outline@type	DASH	DASH
+CharShape.OutLineType (내부 이름 OutlineType)	5	charPr/outline@type	DASH_DOT	DASH_DOT
+CharShape.OutLineType (내부 이름 OutlineType)	6	charPr/outline@type	DASH_DOT_DOT	DASH_DOT_DOT
+CharShape.ShadowType	0	charPr/shadow@type	(요소 생략 = 기본값)	NONE
+CharShape.ShadowType	1	charPr/shadow@type	DROP	DROP
+CharShape.ShadowType	2	charPr/shadow@type	CONTINUOUS	CONTINUOUS
+ParaShape.AlignType	0	paraPr/align@horizontal	JUSTIFY	JUSTIFY
+ParaShape.AlignType	1	paraPr/align@horizontal	LEFT	LEFT
+ParaShape.AlignType	2	paraPr/align@horizontal	RIGHT	RIGHT
+ParaShape.AlignType	3	paraPr/align@horizontal	CENTER	CENTER
+ParaShape.AlignType	4	paraPr/align@horizontal	DISTRIBUTE	DISTRIBUTE
+ParaShape.AlignType	5	paraPr/align@horizontal	DISTRIBUTE_SPACE	DISTRIBUTE_SPACE
+ParaShape.TextAlignment	0	paraPr/align@vertical	BASELINE	BASELINE
+ParaShape.TextAlignment	1	paraPr/align@vertical	TOP	TOP
+ParaShape.TextAlignment	2	paraPr/align@vertical	CENTER	CENTER
+ParaShape.TextAlignment	3	paraPr/align@vertical	BOTTOM	BOTTOM
+ParaShape.LineSpacingType	0	paraPr/…/lineSpacing@type	PERCENT	PERCENT
+ParaShape.LineSpacingType	1	paraPr/…/lineSpacing@type	FIXED	FIXED
+ParaShape.LineSpacingType	2	paraPr/…/lineSpacing@type	BETWEEN_LINES	BETWEEN_LINES
+ParaShape.LineSpacingType	3	paraPr/…/lineSpacing@type	AT_LEAST	AT_LEAST
+ParaShape.BreakLatinWord	0	paraPr/breakSetting@breakLatinWord	KEEP_WORD	KEEP_WORD
+ParaShape.BreakLatinWord	1	paraPr/breakSetting@breakLatinWord	HYPHENATION	HYPHENATION
+ParaShape.BreakLatinWord	2	paraPr/breakSetting@breakLatinWord	BREAK_WORD	BREAK_WORD
+ParaShape.BreakNonLatinWord	0	paraPr/breakSetting@breakNonLatinWord	BREAK_WORD	BREAK_WORD
+ParaShape.BreakNonLatinWord	1	paraPr/breakSetting@breakNonLatinWord	KEEP_WORD	KEEP_WORD
+ParaShape.HeadingType	0	paraPr/heading@type	NONE	NONE
+ParaShape.HeadingType	1	paraPr/heading@type	OUTLINE	OUTLINE
+ParaShape.HeadingType	2	paraPr/heading@type	NUMBER	NUMBER
+ParaShape.HeadingType	3	paraPr/heading@type	BULLET	BULLET
+CellBorderFill.BorderType*	0	borderFill/*Border@type	NONE	NONE
+CellBorderFill.BorderType*	1	borderFill/*Border@type	SOLID	SOLID
+CellBorderFill.BorderType*	2	borderFill/*Border@type	DOT	DOT
+CellBorderFill.BorderType*	3	borderFill/*Border@type	DASH	DASH
+CellBorderFill.BorderType*	4	borderFill/*Border@type	DASH_DOT	DASH_DOT
+CellBorderFill.BorderType*	5	borderFill/*Border@type	DASH_DOT_DOT	DASH_DOT_DOT
+CellBorderFill.BorderType*	6	borderFill/*Border@type	LONG_DASH	LONG_DASH
+CellBorderFill.BorderType*	7	borderFill/*Border@type	CIRCLE	CIRCLE
+CellBorderFill.BorderType*	8	borderFill/*Border@type	DOUBLE_SLIM	DOUBLE_SLIM
+CellBorderFill.BorderType*	9	borderFill/*Border@type	SLIM_THICK	SLIM_THICK
+CellBorderFill.BorderType*	10	borderFill/*Border@type	THICK_SLIM	THICK_SLIM
+CellBorderFill.BorderType*	11	borderFill/*Border@type	SLIM_THICK_SLIM	SLIM_THICK_SLIM
+CellBorderFill.BorderType*	12	borderFill/*Border@type	WAVE	WAVE
+CellBorderFill.BorderType*	13	borderFill/*Border@type	DOUBLEWAVE	DOUBLEWAVE
+CellBorderFill.BorderType*	14	borderFill/*Border@type	THICK3D	THICK3D
+CellBorderFill.BorderType*	15	borderFill/*Border@type	THICKREV3D	THICKREV3D
+CellBorderFill.BorderType*	16	borderFill/*Border@type	3D	3D
+CellBorderFill.BorderType*	17	borderFill/*Border@type	REV3D	REV3D
+CellBorderFill.BorderWidth*	0	borderFill/*Border@width	0.1 mm	0.1 mm
+CellBorderFill.BorderWidth*	1	borderFill/*Border@width	0.12 mm	0.12 mm
+CellBorderFill.BorderWidth*	2	borderFill/*Border@width	0.15 mm	0.15 mm
+CellBorderFill.BorderWidth*	3	borderFill/*Border@width	0.2 mm	0.2 mm
+CellBorderFill.BorderWidth*	4	borderFill/*Border@width	0.25 mm	0.25 mm
+CellBorderFill.BorderWidth*	5	borderFill/*Border@width	0.3 mm	0.3 mm
+CellBorderFill.BorderWidth*	6	borderFill/*Border@width	0.4 mm	0.4 mm
+CellBorderFill.BorderWidth*	7	borderFill/*Border@width	0.5 mm	0.5 mm
+CellBorderFill.BorderWidth*	8	borderFill/*Border@width	0.6 mm	0.6 mm
+CellBorderFill.BorderWidth*	9	borderFill/*Border@width	0.7 mm	0.7 mm
+CellBorderFill.BorderWidth*	10	borderFill/*Border@width	1.0 mm	1.0 mm
+CellBorderFill.BorderWidth*	11	borderFill/*Border@width	1.5 mm	1.5 mm
+CellBorderFill.BorderWidth*	12	borderFill/*Border@width	2.0 mm	2.0 mm
+CellBorderFill.BorderWidth*	13	borderFill/*Border@width	3.0 mm	3.0 mm
+CellBorderFill.BorderWidth*	14	borderFill/*Border@width	4.0 mm	4.0 mm
+CellBorderFill.BorderWidth*	15	borderFill/*Border@width	5.0 mm	5.0 mm
+PageNumPos.DrawPos	0	hp:pageNum@pos	NONE	NONE
+PageNumPos.DrawPos	1	hp:pageNum@pos	TOP_LEFT	TOP_LEFT
+PageNumPos.DrawPos	2	hp:pageNum@pos	TOP_CENTER	TOP_CENTER
+PageNumPos.DrawPos	3	hp:pageNum@pos	TOP_RIGHT	TOP_RIGHT
+PageNumPos.DrawPos	4	hp:pageNum@pos	BOTTOM_LEFT	BOTTOM_LEFT
+PageNumPos.DrawPos	5	hp:pageNum@pos	BOTTOM_CENTER	BOTTOM_CENTER
+PageNumPos.DrawPos	6	hp:pageNum@pos	BOTTOM_RIGHT	BOTTOM_RIGHT
+PageNumPos.DrawPos	7	hp:pageNum@pos	OUTSIDE_TOP	OUTSIDE_TOP
+PageNumPos.DrawPos	8	hp:pageNum@pos	OUTSIDE_BOTTOM	OUTSIDE_BOTTOM
+PageNumPos.DrawPos	9	hp:pageNum@pos	INSIDE_TOP	INSIDE_TOP
+PageNumPos.DrawPos	10	hp:pageNum@pos	INSIDE_BOTTOM	INSIDE_BOTTOM
+PageNumPos.NumberFormat	0	hp:pageNum@formatType	DIGIT	DIGIT
+PageNumPos.NumberFormat	1	hp:pageNum@formatType	CIRCLED_DIGIT	CIRCLED_DIGIT
+PageNumPos.NumberFormat	2	hp:pageNum@formatType	ROMAN_CAPITAL	ROMAN_CAPITAL
+PageNumPos.NumberFormat	3	hp:pageNum@formatType	ROMAN_SMALL	ROMAN_SMALL
+PageNumPos.NumberFormat	4	hp:pageNum@formatType	LATIN_CAPITAL	LATIN_CAPITAL
+PageNumPos.NumberFormat	5	hp:pageNum@formatType	LATIN_SMALL	LATIN_SMALL
+PageNumPos.NumberFormat	6	hp:pageNum@formatType	CIRCLED_LATIN_CAPITAL	CIRCLED_LATIN_CAPITAL
+PageNumPos.NumberFormat	7	hp:pageNum@formatType	CIRCLED_LATIN_SMALL	CIRCLED_LATIN_SMALL
+PageNumPos.NumberFormat	8	hp:pageNum@formatType	HANGUL_SYLLABLE	HANGUL_SYLLABLE
+PageNumPos.NumberFormat	9	hp:pageNum@formatType	CIRCLED_HANGUL_SYLLABLE	CIRCLED_HANGUL_SYLLABLE
+PageNumPos.NumberFormat	10	hp:pageNum@formatType	HANGUL_JAMO	HANGUL_JAMO
+PageNumPos.NumberFormat	11	hp:pageNum@formatType	CIRCLED_HANGUL_JAMO	CIRCLED_HANGUL_JAMO
+PageNumPos.NumberFormat	12	hp:pageNum@formatType	HANGUL_PHONETIC	HANGUL_PHONETIC
+PageNumPos.NumberFormat	13	hp:pageNum@formatType	IDEOGRAPH	IDEOGRAPH
+PageNumPos.NumberFormat	14	hp:pageNum@formatType	CIRCLED_IDEOGRAPH	CIRCLED_IDEOGRAPH
+PageNumPos.NumberFormat	15	hp:pageNum@formatType	DECAGON_CIRCLE	DECAGON_CIRCLE
+PageNumPos.NumberFormat	16	hp:pageNum@formatType	DECAGON_CIRCLE_HANJA	DECAGON_CIRCLE_HANJA

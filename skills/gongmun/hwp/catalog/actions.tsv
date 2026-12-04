@@ -1,0 +1,1790 @@
+ActID	SetID	v11	v13
+ACreateSchema	XMLSchema	✓	✓
+AddDataLabel		✓	✓
+AddFieldBibliography	Bibliography	✓	✓
+AddHanjaWord	AddHanjaWord	✓	✓
+AddMajorGridlines		✓	✓
+AddMinorGridLines		✓	✓
+AllReplace	FindReplace	✓	✓
+ALoadUserInfoFile	LoadUserInfoFile	✓	✓
+AOpenXMLDoc	XMLOpenSave	✓	✓
+AQcommandMerge	UserQCommandFile	✓	✓
+ArrowStyle		✓	✓
+ASaveBlockAction	FileSaveBlock	✓	✓
+ASaveUserInfoFile	SaveUserInfoFile	✓	✓
+ASaveXMLDoc	XMLOpenSave	✓	✓
+AskDRM	DocDRM	✓	✓
+AutoChangeHangul		✓	✓
+AutoChangeRun		✓	✓
+AutoUpdate		✓	✓
+Average	Sum	✓	✓
+BackwardFind	FindReplace	✓	✓
+BlogUploadSet		✓	
+Bookmark	BookMark	✓	✓
+BookmarkEditDialog	BookMark	✓	✓
+BottomTabFrameClose		✓	✓
+BreakColDef		✓	✓
+BreakColumn		✓	✓
+BreakLine		✓	✓
+BreakPage		✓	✓
+BreakPara		✓	✓
+BreakSection		✓	✓
+BulletDlg	ParaShape	✓	✓
+CallPDFConverter		✓	✓
+Cancel		✓	✓
+CancelSelection		✓	✓
+CaptionPosBottom	ShapeObject	✓	✓
+CaptionPosLeftBottom	ShapeObject	✓	✓
+CaptionPosLeftCenter	ShapeObject	✓	✓
+CaptionPosLeftTop	ShapeObject	✓	✓
+CaptionPosRightBottom	ShapeObject	✓	✓
+CaptionPosRightCenter	ShapeObject	✓	✓
+CaptionPosRightTop	ShapeObject	✓	✓
+CaptionPosTop	ShapeObject	✓	✓
+CaptureDialog		✓	✓
+CaptureHandler		✓	✓
+CellBorder	CellBorderFill	✓	✓
+CellBorderFill	CellBorderFill	✓	✓
+CellFill	CellBorderFill	✓	✓
+CellZoneBorder	CellBorderFill	✓	✓
+CellZoneBorderFill	CellBorderFill	✓	✓
+CellZoneFill	CellBorderFill	✓	✓
+CertificateUser	XSecurity	✓	✓
+CertLoadEnc	XSecurity	✓	✓
+CertSigValidate	XSecurity	✓	✓
+ChangeChart	ChartObjShape	✓	✓
+ChangeImageFileExtension	SummaryInfo	✓	✓
+ChangeObject	ShapeObject	✓	✓
+ChangeRome	ChangeRome	✓	✓
+ChangeRomeToAddress	ChangeRome	✓	✓
+ChangeRomeToGeneral	ChangeRome	✓	✓
+ChangeRomeToHangul	ChangeRome	✓	✓
+ChangeRomeToName	ChangeRome	✓	✓
+ChangeSkin		✓	✓
+CharShape	CharShape	✓	✓
+CharShapeBold		✓	✓
+CharShapeCenterline		✓	✓
+CharShapeDialog	CharShape	✓	✓
+CharShapeDialogWithoutBorder	CharShape	✓	✓
+CharShapeEmboss		✓	✓
+CharShapeEngrave		✓	✓
+CharShapeHeight		✓	✓
+CharShapeHeightDecrease		✓	✓
+CharShapeHeightIncrease		✓	✓
+CharShapeHeightSpin		✓	✓
+CharShapeItalic		✓	✓
+CharShapeLang		✓	✓
+CharShapeNextFaceName		✓	✓
+CharShapeNormal		✓	✓
+CharShapeOutline		✓	✓
+CharShapePrevFaceName		✓	✓
+CharShapeShadow		✓	✓
+CharShapeSpacing		✓	✓
+CharShapeSpacingDecrease		✓	✓
+CharShapeSpacingIncrease		✓	✓
+CharShapeStrikeout		✓	✓
+CharShapeStrikeOutColor		✓	✓
+CharShapeSubscript		✓	✓
+CharShapeSuperscript		✓	✓
+CharShapeSuperSubscript		✓	✓
+CharShapeTBTitle	CharShape	✓	✓
+CharShapeTextColorBlack	CharShape	✓	✓
+CharShapeTextColorBlue	CharShape	✓	✓
+CharShapeTextColorBluish	CharShape	✓	✓
+CharShapeTextColorGreen	CharShape	✓	✓
+CharShapeTextColorRed	CharShape	✓	✓
+CharShapeTextColorViolet	CharShape	✓	✓
+CharShapeTextColorWhite	CharShape	✓	✓
+CharShapeTextColorYellow	CharShape	✓	✓
+CharShapeTypeFace		✓	✓
+CharShapeUnderline		✓	✓
+CharShapeUnderlineColor		✓	✓
+CharShapeWidth		✓	✓
+CharShapeWidthDecrease		✓	✓
+CharShapeWidthIncrease		✓	✓
+Chart3DProperty		✓	✓
+ChartAddCategory		✓	✓
+ChartAddSeries		✓	✓
+ChartAxisProperty		✓	✓
+ChartChangeYValue		✓	✓
+ChartDataLabelProperty		✓	✓
+ChartDelete		✓	✓
+ChartDelSeries		✓	✓
+ChartFillAuto		✓	✓
+ChartLayoutList	ChartObjShape	✓	✓
+ChartLegendProperty		✓	✓
+ChartLineAuto		✓	✓
+ChartSeriesColorList	ChartObjShape	✓	✓
+ChartSeriesProperty		✓	✓
+ChartStyleList	ChartObjShape	✓	✓
+ChartTextEdit		✓	✓
+ChartTextProperty	ShapeObject	✓	✓
+Close		✓	✓
+CloseEx		✓	✓
+Comment		✓	✓
+CommentDelete		✓	✓
+CommRequestPermission	CommPermission	✓	
+CompatibleDocument	CompatibleDocument	✓	✓
+ComposeChars	ChCompose	✓	✓
+ComposeCharsEdit	ChCompose	✓	✓
+ConvertBrailleSetting	BrailleConvert	✓	✓
+ConvertCase	ConvertCase	✓	✓
+ConvertFullHalfWidth	ConvertFullHalf	✓	✓
+ConvertHiraGata	ConvertHiraToGata	✓	✓
+ConvertJianFan	ConvertJianFan	✓	✓
+ConvertOptGugyulToHangul	ConvertToHangul	✓	✓
+ConvertOptHanjaToHangul	ConvertToHangul	✓	✓
+ConvertOptHanjaToHanjaHangul	ConvertToHangul	✓	✓
+ConvertToBraille	BrailleConvert	✓	✓
+ConvertToBrailleSelected	BrailleConvert	✓	✓
+ConvertToHangul	ConvertToHangul	✓	✓
+ConvertToHangulEx	ConvertToHangul	✓	✓
+Copy	SelectionOpt	✓	✓
+CopyPage		✓	✓
+CreatePluginNew	PluginCreation	✓	✓
+CustCopyBtn		✓	✓
+CustCutBtn		✓	✓
+CustEraseBtn		✓	✓
+CustInsSepBtn		✓	✓
+CustomizeTheme		✓	✓
+CustomizeToolbar		✓	✓
+CustPasteBtn		✓	✓
+CustRenameBtn		✓	✓
+CustRestBtn		✓	✓
+CustViewIconBtn		✓	✓
+CustViewIconNameBtn		✓	✓
+CustViewNameBtn		✓	✓
+Cut	SelectionOpt	✓	✓
+DataLabelsCenter		✓	✓
+DataLabelsNone		✓	✓
+Delete		✓	✓
+DeleteBack		✓	✓
+DeleteCtrls	DeleteCtrls	✓	✓
+DeleteDocumentMasterPage		✓	✓
+DeleteDutmal		✓	✓
+DeleteField		✓	✓
+DeleteFieldMemo		✓	✓
+DeleteHyperlink		✓	✓
+DeleteLine		✓	✓
+DeleteLineEnd		✓	✓
+DeletePage	DeletePage	✓	✓
+DeletePrivateInfoMark		✓	✓
+DeletePrivateInfoMarkAtCurrentPos		✓	✓
+DeleteSectionMasterPage		✓	✓
+DeleteWord		✓	✓
+DeleteWordBack		✓	✓
+DocAuthHistory		✓	✓
+DocAuthRegister		✓	✓
+DocAuthUpdate		✓	✓
+DocFindEnd	FindReplace	✓	✓
+DocFindInit	FindReplace	✓	✓
+DocFindNext	DocFindInfo	✓	✓
+DocSummaryInfo	SummaryInfo	✓	✓
+DocumentInfo	DocumentInfo	✓	✓
+DocumentSecurity		✓	✓
+DrawObjCancelOneStep		✓	✓
+DrawObjCreatorArc	ShapeObject	✓	✓
+DrawObjCreatorCanvas	ShapeObject	✓	✓
+DrawObjCreatorCurve	ShapeObject	✓	✓
+DrawObjCreatorEllipse	ShapeObject	✓	✓
+DrawObjCreatorFreeDrawing	ShapeObject	✓	✓
+DrawObjCreatorHorzTextBox	ShapeObject	✓	✓
+DrawObjCreatorLine	ShapeObject	✓	✓
+DrawObjCreatorMultiArc	ShapeObject	✓	✓
+DrawObjCreatorMultiCanvas	ShapeObject	✓	✓
+DrawObjCreatorMultiCurve	ShapeObject	✓	✓
+DrawObjCreatorMultiEllipse	ShapeObject	✓	✓
+DrawObjCreatorMultiFreeDrawing	ShapeObject	✓	✓
+DrawObjCreatorMultiHorzTextBox	ShapeObject	✓	✓
+DrawObjCreatorMultiLatinStandVertTextBox	ShapeObject	✓	✓
+DrawObjCreatorMultiLine	ShapeObject	✓	✓
+DrawObjCreatorMultiPolygon	ShapeObject	✓	✓
+DrawObjCreatorMultiRectangle	ShapeObject	✓	✓
+DrawObjCreatorMultiTextBox	ShapeObject	✓	✓
+DrawObjCreatorMultiVertTextBox	ShapeObject	✓	✓
+DrawObjCreatorObject	ShapeObject	✓	✓
+DrawObjCreatorPolygon	ShapeObject	✓	✓
+DrawObjCreatorRectangle	ShapeObject	✓	✓
+DrawObjCreatorTextBox	ShapeObject	✓	✓
+DrawObjCreatorVertAllTextBox	ShapeObject	✓	✓
+DrawObjCreatorVertTextBox	ShapeObject	✓	✓
+DrawObjEditDetail		✓	✓
+DrawObjOpenClosePolygon		✓	✓
+DrawObjPart	ShapeObject	✓	✓
+DrawObjTemplateLoad	ShapeObject	✓	✓
+DrawObjTemplateSave	DrawObjTemplateSave	✓	✓
+DrawShapeObjShadow	ShapeObject	✓	✓
+DropCap	DropCap	✓	✓
+DutmalChars	Dutmal	✓	✓
+EasyFind		✓	✓
+EasyFindBackward		✓	✓
+EasyFindForward		✓	✓
+EditData		✓	✓
+EditFieldBibliography	BibliographyAll	✓	✓
+EditFieldMemo		✓	✓
+EditParaDown		✓	✓
+EditParaUp		✓	✓
+EndnoteEndOfDocument	SecDef	✓	✓
+EndnoteEndOfSection	SecDef	✓	✓
+EndnoteToFootnote	ExchangeFootnoteEndNote	✓	✓
+EqCaptionPosBottom	ShapeObject	✓	✓
+EqCaptionPosLeftBottom	ShapeObject	✓	✓
+EqCaptionPosLeftCenter	ShapeObject	✓	✓
+EqCaptionPosLeftTop	ShapeObject	✓	✓
+EqCaptionPosRightBottom	ShapeObject	✓	✓
+EqCaptionPosRightCenter	ShapeObject	✓	✓
+EqCaptionPosRightTop	ShapeObject	✓	✓
+EqCaptionPosTop	ShapeObject	✓	✓
+EqTreatAsChar	ShapeObject	✓	✓
+EquationCreate	EqEdit	✓	✓
+EquationModify	EqEdit	✓	✓
+EquationPropertyDialog	ShapeObject	✓	✓
+Erase	SelectionOpt	✓	✓
+ErrorBarDeviation		✓	✓
+ErrorBarNone		✓	✓
+ErrorBarOption		✓	✓
+ErrorBarPercent		✓	✓
+ErrorBarStandard		✓	✓
+ExchangeFootnoteEndnote	ExchangeFootnoteEndNote	✓	✓
+ExecReplace	FindReplace	✓	✓
+ExtractImagesFromDoc	SummaryInfo	✓	✓
+EzPhotoLite		✓	✓
+FileClose		✓	✓
+FileDiff	VersionInfo	✓	✓
+FileDiffResultFile	VersionInfo	✓	✓
+FileFind		✓	✓
+FileNew		✓	✓
+FileNewCompatHwp70		✓	✓
+FileNewCompatNone		✓	✓
+FileNewCompatWord		✓	✓
+FileNewHNexcel		✓	✓
+FileNewHSlide		✓	✓
+FileNewHword		✓	✓
+FileNewTab		✓	✓
+FileNextVersionDiff		✓	✓
+FileOpen	FileOpenSave	✓	✓
+FileOpenEx	FileOpen	✓	✓
+FileOpenMRU	FileOpenSave	✓	✓
+FileOpenNetffice	FileOpenSave	✓	✓
+FileOpenPDF	FileOpenSave	✓	✓
+FileOpenThinkFree	FileOpenSave	✓	✓
+FilePassword	Password	✓	✓
+FilePasswordChange	Password	✓	✓
+FilePreview	Print	✓	✓
+FilePrevVersionDiff		✓	✓
+FileQuit		✓	✓
+FileRWPasswordAsk	Password	✓	✓
+FileRWPasswordChange	Password	✓	✓
+FileRWPasswordNew	Password	✓	✓
+FileSave	FileOpenSave	✓	✓
+FileSaveAs	FileOpenSave	✓	✓
+FileSaveAsDaisyXML	FileSaveDaisy	✓	✓
+FileSaveAsDRM		✓	✓
+FileSaveAsEx	FileOpen	✓	✓
+FileSaveAsHwp97	FileOpenSave	✓	✓
+FileSaveAsImage	Print	✓	✓
+FileSaveAsImageOption	Print	✓	✓
+FileSaveAsMobileOptimized	FileOpenSave	✓	✓
+FileSaveAsNetffice	FileOpenSave	✓	✓
+FileSaveAsPdf	FileOpenSave	✓	✓
+FileSaveAsPdfOption	Print	✓	✓
+FileSaveAsTemp		✓	✓
+FileSaveAsThinkFree	FileOpenSave	✓	✓
+FileSaveNetffice	FileOpenSave	✓	✓
+FileSaveOptionDlg		✓	✓
+FileSecurity	FileSecurity	✓	✓
+FileSecurityChange	FileSecurity	✓	✓
+FileSecurityEdit	FileSecurity	✓	✓
+FileSetSecurity	FileSetSecurity	✓	✓
+FileTemplate	FileOpen	✓	✓
+FileVersionDiff	VersionInfo	✓	✓
+FileVersionDiffChangeAlign		✓	✓
+FileVersionDiffOnSplitView		✓	✓
+FileVersionDiffSameAlign		✓	✓
+FileVersionDiffShowMemo		✓	✓
+FileVersionDiffShowRevision		✓	✓
+FileVersionDiffSyncScroll		✓	✓
+FileVersionOpen		✓	✓
+FillColor		✓	✓
+FillColorShadeDec		✓	✓
+FillColorShadeInc		✓	✓
+FillTextBrush	ShapeObject	✓	✓
+FindAll	FindReplace	✓	✓
+FindDlg	FindReplace	✓	✓
+FindForeBackBookmark		✓	✓
+FindForeBackCtrl		✓	✓
+FindForeBackFind		✓	✓
+FindForeBackLine		✓	✓
+FindForeBackPage		✓	✓
+FindForeBackSection		✓	✓
+FindForeBackSelectCtrl		✓	✓
+FindForeBackStyle		✓	✓
+FindPrivateInfo	PrivateInfoSecurity	✓	✓
+FootnoteBeneathText	SecDef	✓	✓
+FootnoteBottomOfEachColumn	SecDef	✓	✓
+FootnoteBottomOfMultiColumn	SecDef	✓	✓
+FootnoteBottomOfRightColumn	SecDef	✓	✓
+FootnoteNoBeneathText	SecDef	✓	✓
+FootnoteOption	SecDef	✓	✓
+FootnoteToEndnote	ExchangeFootnoteEndNote	✓	✓
+FormDesignMode		✓	✓
+FormObjCharShape	CharShape	✓	✓
+FormObjCreatorCheckButton		✓	✓
+FormObjCreatorComboBox		✓	✓
+FormObjCreatorEdit		✓	✓
+FormObjCreatorListBox		✓	✓
+FormObjCreatorPushButton		✓	✓
+FormObjCreatorRadioButton		✓	✓
+FormObjCreatorScrollBar		✓	✓
+FormObjectPropertyDialog	ShapeObject	✓	✓
+FormObjHanjaBusu	FormObjHanjaBusu	✓	✓
+FormObjHanjaMean	FormObjHanjaMean	✓	✓
+FormObjInputCodeTable	CodeTable	✓	✓
+FormObjInputHanja	FormObjInputHanja	✓	✓
+FormObjInputIdiom	FormObjInputIdiom	✓	✓
+FormObjRadioGroup		✓	✓
+ForwardFind	FindReplace	✓	✓
+FrameFullScreen		✓	✓
+FrameFullScreenEnd		✓	✓
+FrameHRuler		✓	✓
+FrameStatusBar		✓	✓
+FrameViewZoomRibon		✓	✓
+FrameViewZoomRibonMagnity		✓	✓
+FrameVRuler		✓	✓
+FtpDownload	FtpUpload	✓	✓
+FtpUpload	FtpUpload	✓	✓
+FullScreenZoomRibon		✓	✓
+GetDefaultBullet	ParaShape	✓	✓
+GetDefaultParaNumber	ParaShape	✓	✓
+GetDocFilters	DocFilters	✓	✓
+GetSectionApplyString	SectionApply	✓	✓
+GetSectionApplyTo	SectionApply	✓	✓
+GetVersionItemInfo	VersionInfo	✓	✓
+Goto	GotoE	✓	✓
+GotoStyle	GotoE	✓	✓
+HancomAsset		✓	✓
+HancomRoom		✓	✓
+HanThDIC		✓	✓
+He0		✓	✓
+He1		✓	✓
+He2		✓	✓
+HeaderFooter	HeaderFooter	✓	✓
+HeaderFooterDelete		✓	✓
+HeaderFooterInsField	HeaderFooter	✓	✓
+HeaderFooterToNext	HeaderFooter	✓	✓
+HeaderFooterToPrev		✓	✓
+HelpAbout		✓	✓
+HelpContents		✓	✓
+HelpHancom		✓	✓
+HelpIndex		✓	✓
+HelpWeb0		✓	✓
+HelpWeb1		✓	✓
+HelpWeb2		✓	✓
+HelpWebBegin		✓	✓
+HelpWebEnd		✓	✓
+HideTitle		✓	✓
+HimKbdChange		✓	✓
+HncAddonManager		✓	✓
+HncSNSMenuEx		✓	✓
+HncSNSMenuExPopup		✓	✓
+HorzScrollbar		✓	✓
+HwpDic		✓	✓
+HwpDocAuthenticationAction		✓	✓
+HwpTabViewAction		✓	✓
+HwpTabViewAttribute		✓	✓
+HwpTabViewClipboard		✓	✓
+HwpTabViewDistant		✓	✓
+HwpTabViewFindReplace		✓	✓
+HwpTabViewHwpDic		✓	✓
+HwpTabViewMasterPage		✓	✓
+HwpTabViewNLP		✓	✓
+HwpTabViewOutline		✓	✓
+HwpTabViewScript		✓	✓
+HwpTabViewStyle		✓	✓
+HwpTabViewXMLSchema		✓	✓
+HwpTabViewXMLTree		✓	✓
+HwpViewType		✓	✓
+HwpWSBookmark		✓	✓
+HwpWSChartProperty		✓	✓
+HwpWSDic		✓	✓
+HwpWSTranslate		✓	✓
+Hyperlink	HyperLink	✓	✓
+HyperlinkBackward		✓	✓
+HyperlinkForward		✓	✓
+HyperlinkJump	HyperlinkJump	✓	✓
+Idiom	Idiom	✓	✓
+ImageFindPath	FindImagePath	✓	✓
+ImageGroup		✓	✓
+ImageTile		✓	✓
+ImageTileChartStyle		✓	✓
+ImageTileFooter		✓	✓
+ImageTileGroupBullet		✓	✓
+ImageTileGroupCellShade		✓	✓
+ImageTileGroupChartBGStyle		✓	✓
+ImageTileGroupChartColor		✓	✓
+ImageTileGroupChartMainBGStyle		✓	✓
+ImageTileGroupChartStyle		✓	✓
+ImageTileGroupChartType		✓	✓
+ImageTileGroupCircletypeChart		✓	✓
+ImageTileGroupDrawPictureEffect		✓	✓
+ImageTileGroupEquation		✓	✓
+ImageTileGroupEquationBasics		✓	✓
+ImageTileGroupEquationExponents		✓	✓
+ImageTileGroupEquationGeometric		✓	✓
+ImageTileGroupEquationMisc		✓	✓
+ImageTileGroupEtctypeChart		✓	✓
+ImageTileGroupHorzbartypeChart		✓	✓
+ImageTileGroupMemoStyle		✓	✓
+ImageTileGroupMultiColumn		✓	✓
+ImageTileGroupOutlineNum		✓	✓
+ImageTileGroupPageMargin		✓	✓
+ImageTileGroupParaNum		✓	✓
+ImageTileGroupPicBullet		✓	✓
+ImageTileGroupPictureBrightness		✓	✓
+ImageTileGroupPictureContrast		✓	✓
+ImageTileGroupPictureGlow		✓	✓
+ImageTileGroupPictureMargin		✓	✓
+ImageTileGroupPictureReflection		✓	✓
+ImageTileGroupPictureShadow		✓	✓
+ImageTileGroupPictureShadowInner		✓	✓
+ImageTileGroupPictureShadowOuter		✓	✓
+ImageTileGroupPictureShadowProspective		✓	✓
+ImageTileGroupPictureSoftEdge		✓	✓
+ImageTileGroupPictureStyle		✓	✓
+ImageTileGroupRangetypeChart		✓	✓
+ImageTileGroupScattertypeChart		✓	✓
+ImageTileGroupShapeObject		✓	✓
+ImageTileGroupShapeObjShadowType		✓	✓
+ImageTileGroupSOFillColorShade		✓	✓
+ImageTileGroupSOOuterMargin		✓	✓
+ImageTileGroupStyle		✓	✓
+ImageTileGroupTableCellBorderType		✓	✓
+ImageTileGroupTableMargin		✓	✓
+ImageTileGroupTableStyle		✓	✓
+ImageTileGroupTextArt		✓	✓
+ImageTileGroupTextArtShape		✓	✓
+ImageTileGroupTextArtStyle		✓	✓
+ImageTileGroupTextBoxMargin		✓	✓
+ImageTileGroupVertbartypeChart		✓	✓
+ImageTileHeader		✓	✓
+ImageTileHeaderLeftRight		✓	✓
+ImageTileHeaderNormal		✓	✓
+ImageTileHeaderUSA		✓	✓
+ImageTileMemoStyle		✓	✓
+ImageTileMenuExGroupStyle		✓	✓
+ImageTilePictureStyle		✓	✓
+ImageTileShapeObject		✓	✓
+ImageTileStyle		✓	✓
+ImageTileTableStyle		✓	✓
+ImageTileTextArtStyle		✓	✓
+ImportCharactersFromPicture		✓	✓
+ImportDaisyStyle		✓	✓
+IndexMark	IndexMark	✓	✓
+InputCodeChange		✓	✓
+InputCodeTable	CodeTable	✓	✓
+InputDateStyle	InputDateStyle	✓	✓
+InputHanja	InputHanja	✓	✓
+InputHanjaBusu	InputHanjaBusu	✓	✓
+InputHanjaMean	InputHanjaMean	✓	✓
+InputPersonsNameHanja	InputHanja	✓	✓
+InsertAutoNum		✓	✓
+InsertCCLMark	CCLMark	✓	✓
+InsertChart	ChartObjShape	✓	✓
+InsertConnectLineArcBoth	ShapeObject	✓	✓
+InsertConnectLineArcNoArrow	ShapeObject	✓	✓
+InsertConnectLineArcOneWay	ShapeObject	✓	✓
+InsertConnectLineMultiArcBoth	ShapeObject	✓	✓
+InsertConnectLineMultiArcNoArrow	ShapeObject	✓	✓
+InsertConnectLineMultiArcOneWay	ShapeObject	✓	✓
+InsertConnectLineMultiStraightBoth	ShapeObject	✓	✓
+InsertConnectLineMultiStraightNoArrow	ShapeObject	✓	✓
+InsertConnectLineMultiStraightOneWay	ShapeObject	✓	✓
+InsertConnectLineMultiStrokeBoth	ShapeObject	✓	✓
+InsertConnectLineMultiStrokeNoArrow	ShapeObject	✓	✓
+InsertConnectLineMultiStrokeOneWay	ShapeObject	✓	✓
+InsertConnectLineStraightBoth	ShapeObject	✓	✓
+InsertConnectLineStraightNoArrow	ShapeObject	✓	✓
+InsertConnectLineStraightOneWay	ShapeObject	✓	✓
+InsertConnectLineStrokeBoth	ShapeObject	✓	✓
+InsertConnectLineStrokeNoArrow	ShapeObject	✓	✓
+InsertConnectLineStrokeOneWay	ShapeObject	✓	✓
+InsertCpNo		✓	✓
+InsertCpTpNo		✓	✓
+InsertCrossReference	ActionCrossRef	✓	✓
+InsertDateCode		✓	✓
+InsertDocInfo		✓	✓
+InsertDocTitle	InsertFieldTemplate	✓	✓
+InsertDocumentProperty	InsertFieldTemplate	✓	✓
+InsertEndnote		✓	✓
+InsertFieldBibliography	Bibliography	✓	✓
+InsertFieldCitation		✓	✓
+InsertFieldCtrl	FieldCtrl	✓	✓
+InsertFieldDateTime		✓	✓
+InsertFieldFileName	InsertFieldTemplate	✓	✓
+InsertFieldMemo		✓	✓
+InsertFieldMetaData	MetaData	✓	✓
+InsertFieldRevisionChagne		✓	✓
+InsertFieldTemplate	InsertFieldTemplate	✓	✓
+InsertFile	InsertFile	✓	✓
+InsertFileName	InsertFieldTemplate	✓	✓
+InsertFilePath	InsertFieldTemplate	✓	✓
+InsertFixedWidthSpace		✓	✓
+InsertFlash	OleCreation	✓	✓
+InsertFootnote		✓	✓
+InsertHyperlink	HyperLink	✓	✓
+InsertIdiom	Idiom	✓	✓
+InsertKOGLMark	CCLMark	✓	✓
+InsertLastPrintDate		✓	✓
+InsertLastSaveBy		✓	✓
+InsertLastSaveDate		✓	✓
+InsertLine		✓	✓
+InsertLinkImageToDoc	SummaryInfo	✓	✓
+InsertMovie	ShapeObject	✓	✓
+InsertNonBreakingSpace		✓	✓
+InsertPageNum		✓	✓
+InsertRevision	RevisionDef	✓	✓
+InsertRevisionAttach	RevisionDef	✓	✓
+InsertRevisionClipping	RevisionDef	✓	✓
+InsertRevisionDelete	RevisionDef	✓	✓
+InsertRevisionHyperlink	HyperLink	✓	✓
+InsertRevisionInsert	RevisionDef	✓	✓
+InsertRevisionLeftMove	RevisionDef	✓	✓
+InsertRevisionLine	RevisionDef	✓	✓
+InsertRevisionLineAttach	RevisionDef	✓	✓
+InsertRevisionLineInsert	RevisionDef	✓	✓
+InsertRevisionLineLink	RevisionDef	✓	✓
+InsertRevisionLineSeparate	RevisionDef	✓	✓
+InsertRevisionLineTransfer	RevisionDef	✓	✓
+InsertRevisionLineTransferSplit	RevisionDef	✓	✓
+InsertRevisionPraise	RevisionDef	✓	✓
+InsertRevisionRightMove	RevisionDef	✓	✓
+InsertRevisionSawTooth	RevisionDef	✓	✓
+InsertRevisionSimpleChange	RevisionDef	✓	✓
+InsertRevisionSpace	RevisionDef	✓	✓
+InsertRevisionSymbol	RevisionDef	✓	✓
+InsertRevisionThinking	RevisionDef	✓	✓
+InsertRevisionTransfer	RevisionDef	✓	✓
+InsertRevisionTransferSplit	RevisionDef	✓	✓
+InsertSoftHyphen		✓	✓
+InsertSpace	InsertText	✓	✓
+InsertStringDateTime		✓	✓
+InsertTab		✓	✓
+InsertText	InsertText	✓	✓
+InsertTpNo		✓	✓
+InsertUserName	InsertFieldTemplate	✓	✓
+InsertVoice	OleCreation	✓	✓
+InsertWebBrowser		✓	✓
+IntegMacroPlay1		✓	✓
+IntegMacroPlay10		✓	✓
+IntegMacroPlay11		✓	✓
+IntegMacroPlay12		✓	✓
+IntegMacroPlay13		✓	✓
+IntegMacroPlay14		✓	✓
+IntegMacroPlay15		✓	✓
+IntegMacroPlay16		✓	✓
+IntegMacroPlay17		✓	✓
+IntegMacroPlay18		✓	✓
+IntegMacroPlay19		✓	✓
+IntegMacroPlay2		✓	✓
+IntegMacroPlay20		✓	✓
+IntegMacroPlay21		✓	✓
+IntegMacroPlay22		✓	✓
+IntegMacroPlay3		✓	✓
+IntegMacroPlay4		✓	✓
+IntegMacroPlay5		✓	✓
+IntegMacroPlay6		✓	✓
+IntegMacroPlay7		✓	✓
+IntegMacroPlay8		✓	✓
+IntegMacroPlay9		✓	✓
+IntegMacroRepeatDlg	ScriptMacro	✓	✓
+Jajun		✓	✓
+LabelAdd		✓	✓
+LabelTemplate	Label	✓	✓
+LauncherContentDownload		✓	✓
+LauncherNetfficeOpen		✓	✓
+LauncherNew		✓	✓
+LeftShiftBlock		✓	✓
+LeftTabFrameClose		✓	✓
+LegendBottom		✓	✓
+LegendLeft		✓	✓
+LegendNone		✓	✓
+LegendRight		✓	✓
+LegendTop		✓	✓
+LineColor		✓	✓
+LinesDropHighLowLines		✓	✓
+LinesDropLines		✓	✓
+LinesHighLowLines		✓	✓
+LinesNone		✓	✓
+LinesSeriesLines		✓	✓
+LineStyle		✓	✓
+LineWidth		✓	✓
+LinkDocument	LinkDocument	✓	✓
+LinkTextBox		✓	✓
+LoadCertDRM	CertDRM	✓	✓
+MacroDefine	KeyMacro	✓	✓
+MacroPause		✓	✓
+MacroPlay1		✓	✓
+MacroPlay10		✓	✓
+MacroPlay11		✓	✓
+MacroPlay2		✓	✓
+MacroPlay3		✓	✓
+MacroPlay4		✓	✓
+MacroPlay5		✓	✓
+MacroPlay6		✓	✓
+MacroPlay7		✓	✓
+MacroPlay8		✓	✓
+MacroPlay9		✓	✓
+MacroRepeat		✓	✓
+MacroRepeatDlg	ScriptMacro	✓	✓
+MacroStop		✓	✓
+MailMergeField		✓	✓
+MailMergeGenerate	MailMergeGenerate	✓	✓
+MailMergeInsert	FieldCtrl	✓	✓
+MailMergeModify	FieldCtrl	✓	✓
+MakeAllVersionDiffs	VersionInfo	✓	✓
+MakeContents	MakeContents	✓	✓
+MakeIndex		✓	✓
+ManualChangeHangul		✓	✓
+ManuScriptTemplate	FileOpen	✓	✓
+MarkerChartFillAuto	ShapeObject	✓	✓
+MarkerChartLineAuto	ShapeObject	✓	✓
+MarkerFill	ShapeObject	✓	✓
+MarkerFillColor	ShapeObject	✓	✓
+MarkerFillEmpty	ShapeObject	✓	✓
+MarkerOutline	ShapeObject	✓	✓
+MarkerOutlineColor	ShapeObject	✓	✓
+MarkerOutlineEmpty	ShapeObject	✓	✓
+MarkerOutlineFillGradient	ShapeObject	✓	✓
+MarkerOutlineGradientStopsPreset	ShapeObject	✓	✓
+MarkerShapeFillGradient	ShapeObject	✓	✓
+MarkerShapeFillHatch	ShapeObject	✓	✓
+MarkerShapeFillImage	ShapeObject	✓	✓
+MarkerShapeFillTexture	ShapeObject	✓	✓
+MarkerShapeGradientStopsPreset	ShapeObject	✓	✓
+MarkPenColor		✓	✓
+MarkPenDelete		✓	✓
+MarkPenNext		✓	✓
+MarkPenPrev		✓	✓
+MarkPenShape	MarkpenShape	✓	✓
+MarkPrivateInfo	PrivateInfoSecurity	✓	✓
+MarkTitle		✓	✓
+MasterPage	MasterPage	✓	✓
+MasterPageBoth	MasterPage	✓	✓
+MasterPageDelete	MasterPage	✓	✓
+MasterPageDeleteEx		✓	✓
+MasterPageDuplicate		✓	✓
+MasterPageEntry	MasterPage	✓	✓
+MasterPageEven	MasterPage	✓	✓
+MasterPageExcept		✓	✓
+MasterPageFront		✓	✓
+MasterPageLast	MasterPage	✓	✓
+MasterPageOdd	MasterPage	✓	✓
+MasterPagePrevSection		✓	✓
+MasterPageRandom	MasterPage	✓	✓
+MasterPageToNext		✓	✓
+MasterPageToPrevious		✓	✓
+MasterPageType	MasterPage	✓	✓
+MasterPageTypeDlg	MasterPage	✓	✓
+MasterWsItemOnOff		✓	✓
+MemoFillColor		✓	✓
+MemoLineColor		✓	✓
+MemoLineType		✓	✓
+MemoLineWidth		✓	✓
+MemoSelectColor		✓	✓
+MemoShape	SecDef	✓	✓
+MemoToNext		✓	✓
+MemoToPrev		✓	✓
+MemoWidth		✓	✓
+MenuExCalculateBlock		✓	✓
+MenuExChartAxis		✓	✓
+MenuExChartDataRange		✓	✓
+MenuExChartSeries		✓	✓
+MenuExConnectLine		✓	✓
+MenuExContents		✓	✓
+MenuExCustomizeToolbar		✓	✓
+MenuExDeletePage		✓	✓
+MenuExDictionary		✓	✓
+MenuExDrawAlign		✓	✓
+MenuExDrawRotateFlip		✓	✓
+MenuExDrawSameSize		✓	✓
+MenuExDrawWrap		✓	✓
+MenuExDrawZorder		✓	✓
+MenuExEditChangeChar		✓	✓
+MenuExEditChangeCharOffice9		✓	✓
+MenuExEndNote		✓	✓
+MenuExEquation		✓	✓
+MenuExFileSecurity		✓	✓
+MenuExFooter		✓	✓
+MenuExFootNote		✓	✓
+MenuExFormObject		✓	✓
+MenuExHeader		✓	✓
+MenuExHeaderFooterNum		✓	✓
+MenuExHeaderMarginPageNum		✓	✓
+MenuExHeaderNormal		✓	✓
+MenuExHeaderUSA		✓	✓
+MenuExIdiom		✓	✓
+MenuExIndex		✓	✓
+MenuExInputHanja		✓	✓
+MenuExInputHelper		✓	✓
+MenuExInputIdiom		✓	✓
+MenuExInsertRevision		✓	✓
+MenuExInsertVertTextBox		✓	✓
+MenuExKeyboard		✓	✓
+MenuExLabel		✓	✓
+MenuExLineNumbers		✓	✓
+MenuExLinkTextBox		✓	✓
+MenuExMacro		✓	✓
+MenuExMailMerge		✓	✓
+MenuExMemo		✓	✓
+MenuExMemoLineStyle		✓	✓
+MenuExMultiColumnFootNote		✓	✓
+MenuExNetffice		✓	✓
+MenuExNoteNumShape		✓	✓
+MenuExObjectBackAlign		✓	✓
+MenuExObjectFlip		✓	✓
+MenuExObjectFrontAlign		✓	✓
+MenuExObjectPictureLineStyle		✓	✓
+MenuExObjectRotate		✓	✓
+MenuExObjectRotateOffice9		✓	✓
+MenuExPageOrientation		✓	✓
+MenuExPageViewType		✓	✓
+MenuExParaShapeAlign		✓	✓
+MenuExPicReplaceSave		✓	✓
+MenuExPictureEffect		✓	✓
+MenuExPictureEffects		✓	✓
+MenuExPictureShadow		✓	✓
+MenuExPresentation		✓	✓
+MenuExPrivateInfoSecurity		✓	✓
+MenuExQuickCorrect		✓	✓
+MenuExQuickParts		✓	✓
+MenuExRome		✓	✓
+MenuExSecTextVert		✓	✓
+MenuExShapeGroup		✓	✓
+MenuExShapeObject		✓	✓
+MenuExShapeObjectLineStyle		✓	✓
+MenuExShapeObjectLock		✓	✓
+MenuExShapeObjectProperty		✓	✓
+MenuExSOGroup		✓	✓
+MenuExSOGuideLine		✓	✓
+MenuExSOHorText		✓	✓
+MenuExSORotate		✓	✓
+MenuExSOWrapText		✓	✓
+MenuExSpeller		✓	✓
+MenuExStyleEx		✓	✓
+MenuExTableAutoDraw		✓	✓
+MenuExTableAutoFill		✓	✓
+MenuExTableCellAlign		✓	✓
+MenuExTableCellBorder		✓	✓
+MenuExTableCellSplit		✓	✓
+MenuExTableDelete		✓	✓
+MenuExTableFormula		✓	✓
+MenuExTableInsertComma		✓	✓
+MenuExTableMakeCell		✓	✓
+MenuExTableMerge		✓	✓
+MenuExTableStyleOption		✓	✓
+MenuExTextBoxVAlign		✓	✓
+MenuExTrackChange		✓	✓
+MenuExTrackChangeApply		✓	✓
+MenuExTrackChangeCancel		✓	✓
+MenuExTrackChangeContents		✓	✓
+MenuExTranslate		✓	✓
+MenuExViewShowGrid		✓	✓
+MenuExViewShowPronounce		✓	✓
+MenuExWindowAlign		✓	✓
+MenuExWindowList		✓	✓
+MenuExWindowSplit		✓	✓
+MenuInsertBreak		✓	✓
+MessageBox	MessageBox	✓	✓
+ModifyBaseProperty		✓	✓
+ModifyComposeChars		✓	✓
+ModifyCrossReference	ActionCrossRef	✓	✓
+ModifyCtrl		✓	✓
+ModifyDutmal		✓	✓
+ModifyFieldDateTime	InputDateStyle	✓	✓
+ModifyFillOthProperty		✓	✓
+ModifyFillProperty		✓	✓
+ModifyHyperlink	HyperLink	✓	✓
+ModifyImageProperty		✓	✓
+ModifyLineProperty		✓	✓
+ModifyMarginProperty		✓	✓
+ModifyPicGlowProperty		✓	✓
+ModifyPicReflectionProperty		✓	✓
+ModifyPicShadowProperty		✓	✓
+ModifyPicSoftEdgeProperty		✓	✓
+ModifyRevision	RevisionDef	✓	✓
+ModifyRevisionHyperlink	HyperLink	✓	✓
+ModifySecTextHorz	SecDef	✓	✓
+ModifySecTextVert	SecDef	✓	✓
+ModifySecTextVertAll	SecDef	✓	✓
+ModifySection	SecDef	✓	✓
+ModifyShadowProperty		✓	✓
+ModifyShapeObject		✓	✓
+ModifyTableCellShade		✓	✓
+ModifyTextArtProperty		✓	✓
+ModifyTextArtShadowProperty		✓	✓
+ModifyTextBoxProperty		✓	✓
+MoveColumnBegin		✓	✓
+MoveColumnEnd		✓	✓
+MoveDocBegin		✓	✓
+MoveDocEnd		✓	✓
+MoveDown		✓	✓
+MoveLeft		✓	✓
+MoveLineBegin		✓	✓
+MoveLineDown		✓	✓
+MoveLineEnd		✓	✓
+MoveLineUp		✓	✓
+MoveListBegin		✓	✓
+MoveListEnd		✓	✓
+MoveNextChar		✓	✓
+MoveNextColumn		✓	✓
+MoveNextList		✓	✓
+MoveNextParaBegin		✓	✓
+MoveNextPos		✓	✓
+MoveNextPosEx		✓	✓
+MoveNextWord		✓	✓
+MovePageBegin		✓	✓
+MovePageDown		✓	✓
+MovePageEnd		✓	✓
+MovePageUp		✓	✓
+MoveParaBegin		✓	✓
+MoveParaEnd		✓	✓
+MoveParentList		✓	✓
+MovePrevChar		✓	✓
+MovePrevColumn		✓	✓
+MovePrevList		✓	✓
+MovePrevParaBegin		✓	✓
+MovePrevParaEnd		✓	✓
+MovePrevPos		✓	✓
+MovePrevPosEx		✓	✓
+MovePrevWord		✓	✓
+MoveRight		✓	✓
+MoveRootList		✓	✓
+MoveScrollDown		✓	✓
+MoveScrollNext		✓	✓
+MoveScrollPrev		✓	✓
+MoveScrollUp		✓	✓
+MoveSectionDown		✓	✓
+MoveSectionUp		✓	✓
+MoveSelDocBegin		✓	✓
+MoveSelDocEnd		✓	✓
+MoveSelDown		✓	✓
+MoveSelLeft		✓	✓
+MoveSelLineBegin		✓	✓
+MoveSelLineDown		✓	✓
+MoveSelLineEnd		✓	✓
+MoveSelLineUp		✓	✓
+MoveSelListBegin		✓	✓
+MoveSelListEnd		✓	✓
+MoveSelNextChar		✓	✓
+MoveSelNextParaBegin		✓	✓
+MoveSelNextPos		✓	✓
+MoveSelNextWord		✓	✓
+MoveSelPageDown		✓	✓
+MoveSelPageUp		✓	✓
+MoveSelParaBegin		✓	✓
+MoveSelParaEnd		✓	✓
+MoveSelPrevChar		✓	✓
+MoveSelPrevParaBegin		✓	✓
+MoveSelPrevParaEnd		✓	✓
+MoveSelPrevPos		✓	✓
+MoveSelPrevWord		✓	✓
+MoveSelRight		✓	✓
+MoveSelTopLevelBegin		✓	✓
+MoveSelTopLevelEnd		✓	✓
+MoveSelUp		✓	✓
+MoveSelViewDown		✓	✓
+MoveSelViewUp		✓	✓
+MoveSelWordBegin		✓	✓
+MoveSelWordEnd		✓	✓
+MoveTopLevelBegin		✓	✓
+MoveTopLevelEnd		✓	✓
+MoveTopLevelList		✓	✓
+MoveUp		✓	✓
+MoveViewBegin		✓	✓
+MoveViewDown		✓	✓
+MoveViewEnd		✓	✓
+MoveViewUp		✓	✓
+MoveWordBegin		✓	✓
+MoveWordEnd		✓	✓
+MPBreakNewSection	MasterPage	✓	✓
+MPCopyFromOtherSection	MasterPage	✓	✓
+MPSectionToNext	MasterPage	✓	✓
+MPSectionToPrevious	MasterPage	✓	✓
+MPShowMarginBorder		✓	✓
+MultiColumn	ColDef	✓	✓
+NetfficeAddService		✓	✓
+NetfficeLogInOut		✓	✓
+NewNumber	AutoNum	✓	✓
+NextTextBoxLinked		✓	✓
+NoneTableCellShade	CellBorderFill	✓	✓
+NoneTextArtShadow	ShapeObject	✓	✓
+NoSplit		✓	✓
+NoteDelete		✓	✓
+NoteLineColor		✓	✓
+NoteLineLength		✓	✓
+NoteLineLength4TBox		✓	✓
+NoteLineShape		✓	✓
+NoteLineType		✓	✓
+NoteLineWeight		✓	✓
+NoteLineWidth		✓	✓
+NoteModifyLineLength		✓	✓
+NoteNoSuperscript	SecDef	✓	✓
+NoteNumProperty		✓	✓
+NoteNumShape		✓	✓
+NotePosition		✓	✓
+NoteSuperscript	SecDef	✓	✓
+NoteToNext		✓	✓
+NoteToPrev		✓	✓
+OleCreateNew	OleCreation	✓	✓
+OleEditConvert		✓	✓
+OleEditLinks		✓	✓
+OleEditProperties		✓	✓
+OnlineOptionCustomizedLetterSend		✓	✓
+OnlineOptionEPost		✓	✓
+OnlineOptionEPostGuide		✓	✓
+OnlineOptionEPostSend		✓	✓
+OnlineOptionEPostTemplate	FileOpen	✓	✓
+OnlineOptionFaxConfirm		✓	✓
+OnlineOptionFaxSend		✓	✓
+OnlineOptionFormsDownload		✓	✓
+OnlineOptionThinkfree		✓	✓
+OnlineOptionThinkfreeLoginout		✓	✓
+OutlineFillGradient	ShapeObject	✓	✓
+OutlineGradientStopsPreset	ShapeObject	✓	✓
+OutlineNumber	SecDef	✓	✓
+PageBorder	SecDef	✓	✓
+PageBorderTab	SecDef	✓	✓
+PageFillColor		✓	✓
+PageFillColorNone		✓	✓
+PageFillTab	SecDef	✓	✓
+PageHiding	PageHiding	✓	✓
+PageLandscape	SecDef	✓	✓
+PageNumPos	PageNumPos	✓	✓
+PagePortrait	SecDef	✓	✓
+PageSetup	SecDef	✓	✓
+PageSetupDL	SecDef	✓	✓
+ParagraphShape	ParaShape	✓	✓
+ParagraphShapeAlignCenter		✓	✓
+ParagraphShapeAlignDistribute		✓	✓
+ParagraphShapeAlignDivision		✓	✓
+ParagraphShapeAlignJustify		✓	✓
+ParagraphShapeAlignLeft		✓	✓
+ParagraphShapeAlignRight		✓	✓
+ParagraphShapeDecreaseLeftMargin		✓	✓
+ParagraphShapeDecreaseLineSpacing		✓	✓
+ParagraphShapeDecreaseMargin		✓	✓
+ParagraphShapeDecreaseRightMargin		✓	✓
+ParagraphShapeDL	ParaShape	✓	✓
+ParagraphShapeIncreaseLeftMargin		✓	✓
+ParagraphShapeIncreaseLineSpacing		✓	✓
+ParagraphShapeIncreaseMargin		✓	✓
+ParagraphShapeIncreaseRightMargin		✓	✓
+ParagraphShapeIndentAtCaret		✓	✓
+ParagraphShapeIndentNegative		✓	✓
+ParagraphShapeIndentPositive		✓	✓
+ParagraphShapeProtect		✓	✓
+ParagraphShapeSingleRow		✓	✓
+ParagraphShapeWithNext		✓	✓
+ParaNumberBullet	ParaShape	✓	✓
+ParaNumberBulletLevelDown	ParaShape	✓	✓
+ParaNumberBulletLevelUp	ParaShape	✓	✓
+ParaNumberDlg	ParaShape	✓	✓
+ParaShapeDialog	ParaShape	✓	✓
+ParaShapeLineSpace		✓	✓
+ParaShapeNextSpace		✓	✓
+ParaShapePrevSpace		✓	✓
+Paste	SelectionOpt	✓	✓
+PasteContinuousNumber		✓	✓
+PasteExceptField	SelectionOpt	✓	✓
+PasteHtmlDialog	PasteHtml	✓	✓
+PasteMerge		✓	✓
+PasteMergeNumber		✓	✓
+PasteNewNumber		✓	✓
+PasteNotToMergeNumber		✓	✓
+PasteOriginal		✓	✓
+PastePage		✓	✓
+PasteSpecial		✓	✓
+PasteTarget		✓	✓
+PasteTextOnly		✓	✓
+PictureBulletDlg	ParaShape	✓	✓
+PictureChange	PictureChange	✓	✓
+PictureConvertOldWmf		✓	✓
+PictureEffect1	ShapeObject	✓	✓
+PictureEffect2	ShapeObject	✓	✓
+PictureEffect3	ShapeObject	✓	✓
+PictureEffect4	ShapeObject	✓	✓
+PictureEffect5	ShapeObject	✓	✓
+PictureEffect6	ShapeObject	✓	✓
+PictureEffect7	ShapeObject	✓	✓
+PictureEffect8	ShapeObject	✓	✓
+PictureGlowColor		✓	✓
+PictureInsertDialog	ShapeObject	✓	✓
+PictureLinkedToEmbedded	ShapeObject	✓	✓
+PictureLinkUpdate		✓	✓
+PictureNoBrightness	ShapeObject	✓	✓
+PictureNoContrast	ShapeObject	✓	✓
+PictureNoGlow	ShapeObject	✓	✓
+PictureNoReflection	ShapeObject	✓	✓
+PictureNoShadow	ShapeObject	✓	✓
+PictureNoSofeEdge	ShapeObject	✓	✓
+PictureNoStyle	ShapeObject	✓	✓
+PictureSave	ShapeObjSaveAsPicture	✓	✓
+PictureSaveAs	SaveAsImage	✓	✓
+PictureSaveAsActTypeSelect		✓	✓
+PictureSaveAsAll	SaveAsImage	✓	✓
+PictureSaveAsOption	SaveAsImage	✓	✓
+PictureScissor		✓	✓
+PictureShadowColor		✓	✓
+PictureToOriginal		✓	✓
+Preference	Preference	✓	✓
+Presentation	Presentation	✓	✓
+PresentationDelete	Presentation	✓	✓
+PresentationRange	Presentation	✓	✓
+PresentationSetup	Presentation	✓	✓
+PresentClose		✓	✓
+PresentFirstPage		✓	✓
+PresentFreeDraw		✓	✓
+PresentFreeDrawClear		✓	✓
+PresentFreeDrawColor		✓	✓
+PresentFreeDrawErase		✓	✓
+PresentLastPage		✓	✓
+PresentMenuAuto		✓	✓
+PresentMenuHide		✓	✓
+PresentMenuShow		✓	✓
+PresentMoveMonitor		✓	✓
+PresentMovePage		✓	✓
+PresentNextPage		✓	✓
+PresentPageMode		✓	✓
+PresentPrevPage		✓	✓
+PresentScrollMode		✓	✓
+PresentZoomMode		✓	✓
+PreviewDown		✓	✓
+PreviewFirstPage		✓	✓
+PreviewLastPage		✓	✓
+PreviewLeft		✓	✓
+PreviewNext		✓	✓
+PreviewNextPage		✓	✓
+PreviewPrior		✓	✓
+PreviewPriorPage		✓	✓
+PreviewRight		✓	✓
+PreviewUp		✓	✓
+PrevPrinterPaper		✓	✓
+PrevTextBoxLinked		✓	✓
+PrevZoomList		✓	✓
+PrimaryHorizontalAxis		✓	✓
+PrimaryHorizontalAxisTitle		✓	✓
+PrimaryMajorHorizontalGridlines		✓	✓
+PrimaryMajorVerticalGridlines		✓	✓
+PrimaryMinorHorizontalGridlines		✓	✓
+PrimaryMinorVerticalGridlines		✓	✓
+PrimaryVerticalAxis		✓	✓
+PrimaryVerticalAxisTitle		✓	✓
+Print	Print	✓	✓
+PrintOptionColor		✓	✓
+PrintOptionGray		✓	✓
+PrintOptionLightgray		✓	✓
+PrintSetup	Print	✓	✓
+PrintToEMFEx	Print	✓	✓
+PrintToFax	Print	✓	✓
+PrintToImage	PrintToImage	✓	✓
+PrintToPDF	Print	✓	✓
+PrintToPDFEx	Print	✓	✓
+PrintToSVGEx	Print	✓	✓
+PrivateInfoChangePassword	PrivateInfoSecurity	✓	✓
+PrivateInfoSetPassword	PrivateInfoSecurity	✓	✓
+ProtectPrivateInfo	PrivateInfoSecurity	✓	✓
+PstAutoPlay		✓	✓
+PstBlackToWhite		✓	✓
+PstGradientType		✓	✓
+PstScrChangeType		✓	✓
+PstSetupNextSec		✓	✓
+PstSetupPrevSec		✓	✓
+PUAConvertAll		✓	✓
+PUAConvertSel		✓	✓
+PUAFindBackwark		✓	✓
+PUAFindForward		✓	✓
+PUAIsMarkPen		✓	✓
+PUAMarkAll		✓	✓
+PUAUnmarkAll		✓	✓
+PutBullet	ParaShape	✓	✓
+PutNewParaNumber	ParaShape	✓	✓
+PutOutlineNumber	ParaShape	✓	✓
+PutParaNumber	ParaShape	✓	✓
+PutPictureBullet	ParaShape	✓	✓
+PvClose		✓	✓
+PvCurrentPage		✓	✓
+PvHandTool		✓	✓
+PvMag		✓	✓
+PvMagbtn		✓	✓
+PvMarginBorder		✓	✓
+PvMirrorView		✓	✓
+PvMultiPages		✓	✓
+PvOnePage		✓	✓
+PvPageBorder		✓	✓
+PvPrint		✓	✓
+PvZoom100		✓	✓
+PvZoom125		✓	✓
+PvZoom150		✓	✓
+PvZoom200		✓	✓
+PvZoom300		✓	✓
+PvZoom500		✓	✓
+PvZoomPage1		✓	✓
+PvZoomPage2		✓	✓
+PvZoomPage3		✓	✓
+PvZoomPage4		✓	✓
+PvZoomShark		✓	✓
+PvZoomSharkbtn		✓	✓
+QuickCorrect	QCorrect	✓	✓
+QuickMarkInsert0		✓	✓
+QuickMarkInsert1		✓	✓
+QuickMarkInsert2		✓	✓
+QuickMarkInsert3		✓	✓
+QuickMarkInsert4		✓	✓
+QuickMarkInsert5		✓	✓
+QuickMarkInsert6		✓	✓
+QuickMarkInsert7		✓	✓
+QuickMarkInsert8		✓	✓
+QuickMarkInsert9		✓	✓
+QuickMarkMove0		✓	✓
+QuickMarkMove1		✓	✓
+QuickMarkMove2		✓	✓
+QuickMarkMove3		✓	✓
+QuickMarkMove4		✓	✓
+QuickMarkMove5		✓	✓
+QuickMarkMove6		✓	✓
+QuickMarkMove7		✓	✓
+QuickMarkMove8		✓	✓
+QuickMarkMove9		✓	✓
+RecalcPageCount		✓	✓
+RecentCode		✓	✓
+RecentEmpty		✓	✓
+RecentFileList		✓	✓
+Redo		✓	✓
+RegisterPrivateInfo	PrivateInfoSecurity	✓	✓
+RemoveFillOverlay		✓	✓
+RemoveGlow		✓	✓
+RemoveShadow		✓	✓
+RemoveSoftEdge		✓	✓
+RemoveTopBevel		✓	✓
+RepeatFind	FindReplace	✓	✓
+ReplaceDlg	FindReplace	✓	✓
+ReplacePrivateInfo	PrivateInfoSecurity	✓	✓
+ReplacePrivateInfoDlg		✓	✓
+ReturnKeyInField		✓	✓
+ReturnPrevPos		✓	✓
+ReverseFind	FindReplace	✓	✓
+RightShiftBlock		✓	✓
+RightTabFrameClose		✓	✓
+RunUserKeyLayout		✓	✓
+SaveAsCertDRM	CertDRM	✓	✓
+SaveAsCertEnc	XSecurity	✓	✓
+SaveAsCertSig	XSecurity	✓	✓
+SaveFootnote	SaveFootnote	✓	✓
+SaveFootnote4TBox	SaveFootnote	✓	✓
+SaveHistoryItem	VersionInfo	✓	✓
+SBPaneControlInfo		✓	✓
+SBPaneIsModified		✓	✓
+SBPaneLineInfo		✓	✓
+SBPaneMacroPause		✓	✓
+SBPaneMacroStop		✓	✓
+SBPaneOver		✓	✓
+SBPanePageInfo		✓	✓
+SBPaneTrackChange		✓	✓
+SBPaneViewModeCtrl		✓	✓
+SBPaneViewType		✓	✓
+SBPaneZoomCtrl		✓	✓
+ScanHFTFonts		✓	✓
+ScrMacroDefine	ScriptMacro	✓	✓
+ScrMacroPause		✓	✓
+ScrMacroPlay1		✓	✓
+ScrMacroPlay10		✓	✓
+ScrMacroPlay11		✓	✓
+ScrMacroPlay2		✓	✓
+ScrMacroPlay3		✓	✓
+ScrMacroPlay4		✓	✓
+ScrMacroPlay5		✓	✓
+ScrMacroPlay6		✓	✓
+ScrMacroPlay7		✓	✓
+ScrMacroPlay8		✓	✓
+ScrMacroPlay9		✓	✓
+ScrMacroRepeat		✓	✓
+ScrMacroRepeatDlg	ScriptMacro	✓	✓
+ScrMacroSecurityDlg		✓	✓
+ScrMacroStop		✓	✓
+SearchForeign		✓	✓
+SearchPrivateInfo		✓	✓
+SearchPrivateInfoEx		✓	✓
+SecondaryHorizontalAxis		✓	✓
+SecondaryHorizontalAxisTitle		✓	✓
+SecondaryMajorHorizontalGridlines		✓	✓
+SecondaryMajorVerticalGridlines		✓	✓
+SecondaryMinorHorizontalGridlines		✓	✓
+SecondaryMinorVerticalGridlines		✓	✓
+SecondaryVerticalAxis		✓	✓
+SecondaryVerticalAxisTitle		✓	✓
+Select		✓	✓
+SelectAll		✓	✓
+SelectColumn		✓	✓
+SelectCtrlFront		✓	✓
+SelectCtrlReverse		✓	✓
+SelectedChartForm	ChartObjShape	✓	✓
+SelectPageNumShape	AutoNum	✓	✓
+SendBrowserText		✓	✓
+SendMailAttach	FileSendMail	✓	✓
+SendMailText	FileSendMail	✓	✓
+SendToTalkCafe		✓	✓
+SetArrow	ShapeObject	✓	✓
+SetFillOverlay	ShapeObject	✓	✓
+SetGlow		✓	✓
+SetGlowColor	ShapeObject	✓	✓
+SetLineNumbers	SecDef	✓	✓
+SetPenThickness	ShapeObject	✓	✓
+SetShadow		✓	✓
+SetShadowColor	ShapeObject	✓	✓
+SetShapeStyle	ShapeObject	✓	✓
+SetSoftEdge		✓	✓
+SetTextDashStyle	ShapeObject	✓	✓
+SetTextGlow		✓	✓
+SetTextGlowColor	ShapeObject	✓	✓
+SetTextPenThickness	ShapeObject	✓	✓
+SetTextReflection		✓	✓
+SetTextShadow		✓	✓
+SetTextShadowColor	ShapeObject	✓	✓
+SetTextStyle	ShapeObject	✓	✓
+SetTopBevel	ShapeObject	✓	✓
+SetupDbfImport	DocumentFilterDialog	✓	✓
+SetupDocImgExport	DocumentFilterDialog	✓	✓
+SetupFlashExport	DocumentFilterDialog	✓	✓
+SetupHtmlExport	DocumentFilterDialog	✓	✓
+SetupHtmlImport	DocumentFilterDialog	✓	✓
+SetupHtmlPlusExport	HtmlPlusExport	✓	✓
+SetupTextExport	DocumentFilterDialog	✓	✓
+SetupTextImport	DocumentFilterDialog	✓	✓
+SetupUnicodeExport	DocumentFilterDialog	✓	✓
+ShapeCopyPaste	ShapeCopyPaste	✓	✓
+ShapeFill	ShapeObject	✓	✓
+ShapeFillColor	ShapeObject	✓	✓
+ShapeFillEmpty		✓	✓
+ShapeFillGradient	ShapeObject	✓	✓
+ShapeFillHatch	ShapeObject	✓	✓
+ShapeFillImage	ShapeObject	✓	✓
+ShapeFillTexture	ShapeObject	✓	✓
+ShapeGradientStopsPreset	ShapeObject	✓	✓
+ShapeObjAlignBottom		✓	✓
+ShapeObjAlignCenter		✓	✓
+ShapeObjAlignHeight		✓	✓
+ShapeObjAlignHorzSpacing		✓	✓
+ShapeObjAlignLeft		✓	✓
+ShapeObjAlignMiddle		✓	✓
+ShapeObjAlignRight		✓	✓
+ShapeObjAlignSize		✓	✓
+ShapeObjAlignTop		✓	✓
+ShapeObjAlignVertSpacing		✓	✓
+ShapeObjAlignWidth		✓	✓
+ShapeObjArrowStyleOhter		✓	✓
+ShapeObjAttachCaption		✓	✓
+ShapeObjAttachTextBox		✓	✓
+ShapeObjAttrDialog	ShapeObject	✓	✓
+ShapeObjBringForward		✓	✓
+ShapeObjBringInFrontOfText		✓	✓
+ShapeObjBringToFront		✓	✓
+ShapeObjCaption		✓	✓
+ShapeObjComment	ShapeObject	✓	✓
+ShapeObjCtrlSendBehindText		✓	✓
+ShapeObjDetachCaption		✓	✓
+ShapeObjDetachTextBox		✓	✓
+ShapeObjDialog	ShapeObject	✓	✓
+ShapeObjectCopy	ShapeObjectCopyPaste	✓	✓
+ShapeObjectHeight		✓	✓
+ShapeObjectPaste	ShapeObjectCopyPaste	✓	✓
+ShapeObjectWidth		✓	✓
+ShapeObjeectLineStyleNone		✓	✓
+ShapeObjFillProperty		✓	✓
+ShapeObjGroup		✓	✓
+ShapeObjGuideLine	ShapeGuideLine	✓	✓
+ShapeObjHorzFlip		✓	✓
+ShapeObjHorzFlipOrgState		✓	✓
+ShapeObjInsertCaptionNum		✓	✓
+ShapeObjLineProperty		✓	✓
+ShapeObjLineStyleOhter		✓	✓
+ShapeObjLineWidthOhter		✓	✓
+ShapeObjLock		✓	✓
+ShapeObjMoveDown		✓	✓
+ShapeObjMoveLeft		✓	✓
+ShapeObjMoveOffset		✓	✓
+ShapeObjMoveRight		✓	✓
+ShapeObjMoveUp		✓	✓
+ShapeObjNextObject		✓	✓
+ShapeObjNorm		✓	✓
+ShapeObjNoShade	ShapeObject	✓	✓
+ShapeObjNoShadow	ShapeObject	✓	✓
+ShapeObjPrevObject		✓	✓
+ShapeObjProtectSize	ShapeObject	✓	✓
+ShapeObjRandomAngleRotater	ShapeObject	✓	✓
+ShapeObjResizeDown		✓	✓
+ShapeObjResizeLeft		✓	✓
+ShapeObjResizeRight		✓	✓
+ShapeObjResizeUp		✓	✓
+ShapeObjRightAngleRotater		✓	✓
+ShapeObjRightAngleRotaterAnticlockwise		✓	✓
+ShapeObjRotater		✓	✓
+ShapeObjSaveAsPicture	ShapeObjSaveAsPicture	✓	✓
+ShapeObjSelect		✓	✓
+ShapeObjSendBack		✓	✓
+ShapeObjSendToBack		✓	✓
+ShapeObjShadowColor		✓	✓
+ShapeObjShadowEnlarge	ShapeObject	✓	✓
+ShapeObjShadowMoveDown	ShapeObject	✓	✓
+ShapeObjShadowMoveLeft	ShapeObject	✓	✓
+ShapeObjShadowMoveOrginal	ShapeObject	✓	✓
+ShapeObjShadowMoveRight	ShapeObject	✓	✓
+ShapeObjShadowMoveUp	ShapeObject	✓	✓
+ShapeObjShadowNarrow	ShapeObject	✓	✓
+ShapeObjShadowParellelLeftBottom	ShapeObject	✓	✓
+ShapeObjShadowParellelLeftTop	ShapeObject	✓	✓
+ShapeObjShadowParellelRightBottom	ShapeObject	✓	✓
+ShapeObjShadowParellelRightTop	ShapeObject	✓	✓
+ShapeObjShadowShearLeftBottom	ShapeObject	✓	✓
+ShapeObjShadowShearLeftTop	ShapeObject	✓	✓
+ShapeObjShadowShearRightBottom	ShapeObject	✓	✓
+ShapeObjShadowShearRightTop	ShapeObject	✓	✓
+ShapeObjShadowType		✓	✓
+ShapeObjShear	ShapeObject	✓	✓
+ShapeObjShowGuideLine	ShapeGuideLine	✓	✓
+ShapeObjTableSelCell		✓	✓
+ShapeObjTextBoxEdit		✓	✓
+ShapeObjToggleTextBox		✓	✓
+ShapeObjTreatAsChar	ShapeObject	✓	✓
+ShapeObjUngroup		✓	✓
+ShapeObjUnlockAll		✓	✓
+ShapeObjVertFlip		✓	✓
+ShapeObjVertFlipOrgState		✓	✓
+ShapeObjWrapSquare		✓	✓
+ShapeObjWrapTopAndBottom		✓	✓
+ShapeOjbectFillNone		✓	✓
+ShapeOutline	ShapeObject	✓	✓
+ShapeOutlineColor	ShapeObject	✓	✓
+ShapeOutlineEmpty		✓	✓
+ShapeSetDashStyle	ShapeObject	✓	✓
+ShowAttributeTab		✓	✓
+ShowLineNumbers	SecDef	✓	✓
+ShowNLPTab		✓	✓
+ShowOfficeTalkTab		✓	✓
+ShowScriptTab		✓	✓
+SmartSearch		✓	✓
+SmartSearchMode		✓	✓
+Sort	Sort	✓	✓
+SpellChecker		✓	✓
+SpellingCheck	SpellingCheck	✓	✓
+SplitAll		✓	✓
+SplitHorz		✓	✓
+SplitMainActive		✓	✓
+SplitMemo		✓	✓
+SplitMemoClose		✓	✓
+SplitMemoOpen		✓	✓
+SplitVert		✓	✓
+StartLauncher		✓	✓
+Style	Style	✓	✓
+StyleAdd	Style	✓	✓
+StyleAddNew	StyleItem	✓	✓
+StyleChangeToCurrentShape	StyleItem	✓	✓
+StyleClearCharStyle		✓	✓
+StyleCombo		✓	✓
+StyleDelete	StyleDelete	✓	✓
+StyleDirectEdit	StyleItem	✓	✓
+StyleEdit	Style	✓	✓
+StyleEx	Style	✓	✓
+StyleExportDlg		✓	✓
+StyleImportDlg		✓	✓
+StyleParaNumberBullet	ParaShape	✓	✓
+StyleShortcut1		✓	✓
+StyleShortcut10		✓	✓
+StyleShortcut11		✓	✓
+StyleShortcut12		✓	✓
+StyleShortcut13		✓	✓
+StyleShortcut14		✓	✓
+StyleShortcut15		✓	✓
+StyleShortcut16		✓	✓
+StyleShortcut17		✓	✓
+StyleShortcut18		✓	✓
+StyleShortcut19		✓	✓
+StyleShortcut2		✓	✓
+StyleShortcut20		✓	✓
+StyleShortcut3		✓	✓
+StyleShortcut4		✓	✓
+StyleShortcut5		✓	✓
+StyleShortcut6		✓	✓
+StyleShortcut7		✓	✓
+StyleShortcut8		✓	✓
+StyleShortcut9		✓	✓
+StyleTemplate	StyleTemplate	✓	✓
+Sum	Sum	✓	✓
+SuppressLineNumbers		✓	✓
+SwitchRowCol		✓	✓
+TabClose		✓	✓
+TabelCellLineStyle		✓	✓
+TableAppendRow	TableInsertLine	✓	✓
+TableAutoDrawPenStyleWidthDlg	TableDrawPen	✓	✓
+TableAutoFill	AutoFill	✓	✓
+TableAutoFillDlg	AutoFill	✓	✓
+TableBreak	Table	✓	✓
+TableBreakCell	Table	✓	✓
+TableBreakNone	Table	✓	✓
+TableCaption		✓	✓
+TableCaptionPosBottom	ShapeObject	✓	✓
+TableCaptionPosLeftBottom	ShapeObject	✓	✓
+TableCaptionPosLeftCenter	ShapeObject	✓	✓
+TableCaptionPosLeftTop	ShapeObject	✓	✓
+TableCaptionPosRightBottom	ShapeObject	✓	✓
+TableCaptionPosRightCenter	ShapeObject	✓	✓
+TableCaptionPosRightTop	ShapeObject	✓	✓
+TableCaptionPosTop	ShapeObject	✓	✓
+TableCellAlignCenterBottom		✓	✓
+TableCellAlignCenterCenter		✓	✓
+TableCellAlignCenterTop		✓	✓
+TableCellAlignLeftBottom		✓	✓
+TableCellAlignLeftCenter		✓	✓
+TableCellAlignLeftTop		✓	✓
+TableCellAlignRightBottom		✓	✓
+TableCellAlignRightCenter		✓	✓
+TableCellAlignRightTop		✓	✓
+TableCellBlock		✓	✓
+TableCellBlockCol		✓	✓
+TableCellBlockExtend		✓	✓
+TableCellBlockExtendAbs		✓	✓
+TableCellBlockRow		✓	✓
+TableCellBorderAll		✓	✓
+TableCellBorderBottom		✓	✓
+TableCellBorderDiagonalDown		✓	✓
+TableCellBorderDiagonalUp		✓	✓
+TableCellBorderInside		✓	✓
+TableCellBorderInsideHorz		✓	✓
+TableCellBorderInsideVert		✓	✓
+TableCellBorderLeft		✓	✓
+TableCellBorderNo		✓	✓
+TableCellBorderOutside		✓	✓
+TableCellBorderRight		✓	✓
+TableCellBorderTop		✓	✓
+TableCellBorderType		✓	✓
+TableCellHAlignCenter		✓	✓
+TableCellHAlignJustify		✓	✓
+TableCellHAlignLeft		✓	✓
+TableCellHAlignRight		✓	✓
+TableCellHAlignType		✓	✓
+TableCellHeight		✓	✓
+TableCellLineWidth		✓	✓
+TableCellShadeDec	CellBorderFill	✓	✓
+TableCellShadeInc	CellBorderFill	✓	✓
+TableCellShape		✓	✓
+TableCellShapeFillColor		✓	✓
+TableCellShapeFillNone		✓	✓
+TableCellTextHorz	ShapeObject	✓	✓
+TableCellTextVert	ShapeObject	✓	✓
+TableCellTextVertAll	ShapeObject	✓	✓
+TableCellToggleDirection	ShapeObject	✓	✓
+TableCellVAlignType		✓	✓
+TableCellWidth		✓	✓
+TableColBegin		✓	✓
+TableColEnd		✓	✓
+TableColPageDown		✓	✓
+TableColPageUp		✓	✓
+TableCreate	TableCreation	✓	✓
+TableDeleteCell	SelectionOpt	✓	✓
+TableDeleteColumn	TableDeleteLine	✓	✓
+TableDeleteComma		✓	✓
+TableDeleteRow	TableDeleteLine	✓	✓
+TableDeleteRowColumn	TableDeleteLine	✓	✓
+TableDistributeCellHeight		✓	✓
+TableDistributeCellWidth		✓	✓
+TableDrawPen	TableDrawPen	✓	✓
+TableDrawPenColor		✓	✓
+TableDrawPenStyle		✓	✓
+TableDrawPenWidth		✓	✓
+TableEraser	TableDrawPen	✓	✓
+TableFormula	FieldCtrl	✓	✓
+TableFormulaAvgAuto		✓	✓
+TableFormulaAvgHor		✓	✓
+TableFormulaAvgVer		✓	✓
+TableFormulaProAuto		✓	✓
+TableFormulaProHor		✓	✓
+TableFormulaProVer		✓	✓
+TableFormulaSumAuto		✓	✓
+TableFormulaSumHor		✓	✓
+TableFormulaSumVer		✓	✓
+TableInsertComma		✓	✓
+TableInsertLeftColumn	TableInsertLine	✓	✓
+TableInsertLowerRow	TableInsertLine	✓	✓
+TableInsertRightColumn	TableInsertLine	✓	✓
+TableInsertRowColumn	TableInsertLine	✓	✓
+TableInsertUpperRow	TableInsertLine	✓	✓
+TableLeftCell		✓	✓
+TableLineType		✓	✓
+TableLowerCell		✓	✓
+TableMergeCell		✓	✓
+TableMergeTable		✓	✓
+TablePropertyDialog	ShapeObject	✓	✓
+TableResizeCellDown		✓	✓
+TableResizeCellLeft		✓	✓
+TableResizeCellRight		✓	✓
+TableResizeCellUp		✓	✓
+TableResizeDown		✓	✓
+TableResizeExDown		✓	✓
+TableResizeExLeft		✓	✓
+TableResizeExRight		✓	✓
+TableResizeExUp		✓	✓
+TableResizeLeft		✓	✓
+TableResizeLineDown		✓	✓
+TableResizeLineLeft		✓	✓
+TableResizeLineRight		✓	✓
+TableResizeLineUp		✓	✓
+TableResizeRight		✓	✓
+TableResizeUp		✓	✓
+TableRightCell		✓	✓
+TableRightCellAppend		✓	✓
+TableSplitCell	TableSplitCell	✓	✓
+TableSplitCellCol2	TableSplitCell	✓	✓
+TableSplitCellRow2	TableSplitCell	✓	✓
+TableSplitTable		✓	✓
+TableStringToTable	TableStrToTbl	✓	✓
+TableSubtractRow	TableDeleteLine	✓	✓
+TableSwap	TableSwap	✓	✓
+TableTableToString	TableTblToStr	✓	✓
+TableTemplate	TableTemplate	✓	✓
+TableTemplateOptAlign		✓	✓
+TableTemplateOptBorder		✓	✓
+TableTemplateOptCell		✓	✓
+TableTemplateOptDefault		✓	✓
+TableTemplateOptEndRow		✓	✓
+TableTemplateOptGreyScale		✓	✓
+TableTemplateOptLeftCol		✓	✓
+TableTemplateOptRightCol		✓	✓
+TableTemplateOptTitleRow		✓	✓
+TableTreatAsChar	ShapeObject	✓	✓
+TableUpperCell		✓	✓
+TableVAlignBottom		✓	✓
+TableVAlignCenter		✓	✓
+TableVAlignTop		✓	✓
+TBoxHncComm		✓	✓
+TBoxTableTemplateInit		✓	✓
+TestBuildOption		✓	✓
+TextArtAlign		✓	✓
+TextArtCreate		✓	✓
+TextArtModify		✓	✓
+TextArtShadow		✓	✓
+TextArtShadowColor		✓	✓
+TextArtShadowMoveToDown	ShapeObject	✓	✓
+TextArtShadowMoveToLeft	ShapeObject	✓	✓
+TextArtShadowMoveToRight	ShapeObject	✓	✓
+TextArtShadowMoveToUp	ShapeObject	✓	✓
+TextArtShape		✓	✓
+TextBorderColor		✓	✓
+TextBorderStyle		✓	✓
+TextBoxAlignCenterCenter	ShapeObject	✓	✓
+TextBoxAlignCenterTop	ShapeObject	✓	✓
+TextBoxAlignLeftBottom	ShapeObject	✓	✓
+TextBoxAlignLeftCenter	ShapeObject	✓	✓
+TextBoxAlignLeftTop	ShapeObject	✓	✓
+TextBoxAlignRightBottom	ShapeObject	✓	✓
+TextBoxAlignRightCenter	ShapeObject	✓	✓
+TextBoxAlignRightTop	ShapeObject	✓	✓
+TextBoxTextHorz	ShapeObject	✓	✓
+TextBoxTextVert	ShapeObject	✓	✓
+TextBoxTextVertAll	ShapeObject	✓	✓
+TextBoxToggleDirection	ShapeObject	✓	✓
+TextBoxVAlignBottom	ShapeObject	✓	✓
+TextBoxVAlignCenter	ShapeObject	✓	✓
+TextBoxVAlignTop	ShapeObject	✓	✓
+TextColor		✓	✓
+TextFillColor	ShapeObject	✓	✓
+TextFillEmpty		✓	✓
+TextFillGradient	ShapeObject	✓	✓
+TextFillHatch	ShapeObject	✓	✓
+TextFillImage	ShapeObject	✓	✓
+TextFillTexture	ShapeObject	✓	✓
+TextGradientStopsPreset	ShapeObject	✓	✓
+TextOutline	ShapeObject	✓	✓
+TextOutlineColor	ShapeObject	✓	✓
+TextOutlineEmpty		✓	✓
+TextOutlineGradientStopsPreset	ShapeObject	✓	✓
+TextRemoveAllEffects		✓	✓
+TextRemoveGlow		✓	✓
+TextRemoveReflection		✓	✓
+TextRemoveShadow		✓	✓
+TextTo3D		✓	✓
+TitleAboveChart		✓	✓
+TitleCenteredOverlay		✓	✓
+TitleNone		✓	✓
+ToggleOverwrite		✓	✓
+ToolboxGroupPop		✓	✓
+ToolboxGroupPopTest		✓	✓
+ToolboxGroupPopUSA		✓	✓
+ToolboxImageTileStyle		✓	✓
+TopTabFrameClose		✓	✓
+TrackChangeApply		✓	✓
+TrackChangeApplyAll		✓	✓
+TrackChangeApplyNext		✓	✓
+TrackChangeApplyPrev		✓	✓
+TrackChangeApplyViewAll		✓	✓
+TrackChangeAuthor		✓	✓
+TrackChangeCancel		✓	✓
+TrackChangeCancelAll		✓	✓
+TrackChangeCancelViewAll		✓	✓
+TrackChangeCombo		✓	✓
+TrackChangeNext		✓	✓
+TrackChangeOption	TrackChange	✓	✓
+TrackChangePrev		✓	✓
+TrackChangeProtection	Password	✓	✓
+TranslateAdd	TransTranslate	✓	✓
+TranslateApply	TransTranslate	✓	✓
+TranslateDocument	TransTranslate	✓	✓
+TranslateExpert		✓	✓
+TranslateSelection	TransTranslate	✓	✓
+TrendlineExponential		✓	✓
+TrendlineLinear		✓	✓
+TrendlineLinearForecast		✓	✓
+TrendlineMovingAvg		✓	✓
+TrendlineNone		✓	✓
+Undo		✓	✓
+UnlinkTextBox		✓	✓
+UpdataeFieldBibStyle	Bibliography	✓	✓
+UpdateAllContents		✓	✓
+UpdateCurContents		✓	✓
+UpdateTextEffects	ShapeObject	✓	✓
+UpDownBarsNone		✓	✓
+UpDownBarsOption		✓	✓
+UpDownBarsUpDownBars		✓	✓
+UserAutoFill	AutoFill	✓	✓
+VersionDelete	VersionInfo	✓	✓
+VersionDeleteAll	VersionInfo	✓	✓
+VersionInfo	VersionInfo	✓	✓
+VersionSave	VersionInfo	✓	✓
+VerticalText	TextVertical	✓	✓
+VertScrollbar		✓	✓
+VfsAuthentication	VfsAuthentication	✓	✓
+VfsConfigAccount		✓	✓
+ViewGridOption	GridInfo	✓	✓
+ViewIdiom	Idiom	✓	✓
+ViewOptionColor		✓	✓
+ViewOptionCtrlMark		✓	✓
+ViewOptionGray		✓	✓
+ViewOptionGuideLine		✓	✓
+ViewOptionMemo		✓	✓
+ViewOptionMemoGuideline		✓	✓
+ViewOptionPaper		✓	✓
+ViewOptionParaMark		✓	✓
+ViewOptionPicture		✓	✓
+ViewOptionPronounce	PronounceInfo	✓	✓
+ViewOptionPronounceSetting	PronounceInfo	✓	✓
+ViewOptionRevision		✓	✓
+ViewOptionTrackChange		✓	✓
+ViewOptionTrackChangeFinal		✓	✓
+ViewOptionTrackChangeFinalMemo		✓	✓
+ViewOptionTrackChangeInfo		✓	✓
+ViewOptionTrackChangeInline		✓	✓
+ViewOptionTrackChangeInsertDelete		✓	✓
+ViewOptionTrackChangeOriginal		✓	✓
+ViewOptionTrackChangeOriginalMemo		✓	✓
+ViewOptionTrackChangeShape		✓	✓
+ViewShowGrid	GridInfo	✓	✓
+ViewTabButton		✓	✓
+ViewZoom	ViewProperties	✓	✓
+ViewZoomFitPage	ViewProperties	✓	✓
+ViewZoomFitWidth	ViewProperties	✓	✓
+ViewZoomLock		✓	✓
+ViewZoomNormal	ViewProperties	✓	✓
+ViewZoomRibon		✓	✓
+VtChartConverter		✓	✓
+WindowAlignCascade		✓	✓
+WindowAlignTileHorz		✓	✓
+WindowAlignTileVert		✓	✓
+WindowList		✓	✓
+WindowMinimizeAll		✓	✓
+WindowNextPane		✓	✓
+WindowNextTab		✓	✓
+WindowPrevTab		✓	✓
+WSViewHncComm		✓	✓
+XMLCheckValidate		✓	✓
+XMLCreateNode	FileXMLSchema	✓	✓
+XMLDeleteFieldGroup		✓	✓
+XMLDeleteNode		✓	✓
+XMLDeleteNodeLevel0		✓	✓
+XMLDeleteNodeLevel1		✓	✓
+XMLDeleteNodeLevel2		✓	✓
+XMLDeleteNodeLevel3		✓	✓
+XMLDeleteNodeLevel4		✓	✓
+XMLDeleteNodeLevel5		✓	✓
+XMLDeleteNodeLevel6		✓	✓
+XMLDeleteNodeLevel7		✓	✓
+XMLDeleteNodeLevel8		✓	✓
+XMLDeleteNodeLevel9		✓	✓
+XMLRepeatFieldGroup		✓	✓
+XMLRepeatNode		✓	✓
+XMLRepeatNodeLevel0		✓	✓
+XMLRepeatNodeLevel1		✓	✓
+XMLRepeatNodeLevel2		✓	✓
+XMLRepeatNodeLevel3		✓	✓
+XMLRepeatNodeLevel4		✓	✓
+XMLRepeatNodeLevel5		✓	✓
+XMLRepeatNodeLevel6		✓	✓
+XMLRepeatNodeLevel7		✓	✓
+XMLRepeatNodeLevel8		✓	✓
+XMLRepeatNodeLevel9		✓	✓
+XMLSetFieldGroup		✓	✓
+XMLShowFieldGroup		✓	✓
+XMLTemplate	FileXMLSchema	✓	✓
+XMLUnsetFieldGroup		✓	✓
+XMLUpdateNode		✓	✓
+ClosePrivateInfoDlg			✓
+CommentModify			✓
+ContinueToDrawShapes			✓
+FileNewODT			✓
+FileVersionDiffShowAll			✓
+FindClose			✓
+FindOption	FindReplace		✓
+FrameExeHwp			✓
+FrameShowRuler			✓
+FullScreenZoomList			✓
+GotoFirstPage			✓
+GotoLastPage			✓
+GotoNextPage			✓
+GotoPrevPage			✓
+HeaderFooterModify			✓
+HwpTabViewMetatagAdd			✓
+HwpTabViewMetatagDelete			✓
+HwpTabViewMetatagModify			✓
+HwpTabViewNavigation			✓
+IndexMarkModify	IndexMark		✓
+InsertScreenShotImage			✓
+MetaTag	MetaTag		✓
+ModifyBookmark	BookMark		✓
+ModifyFieldClickhere	InsertFieldTemplate		✓
+ModifyFieldDate	InsertFieldTemplate		✓
+ModifyFieldPath	InsertFieldTemplate		✓
+ModifyFieldSummary	InsertFieldTemplate		✓
+ModifyFieldUserInfo	InsertFieldTemplate		✓
+MoveCaretBack			✓
+MoveCaretPrev			✓
+NetfficeManageAccount			✓
+NewNumberModify	AutoNum		✓
+NoteModify			✓
+PageHidingModify	PageHiding		✓
+PageMarginSetup	SecDef		✓
+PageNumPosModify	PageNumPos		✓
+PresentCloseAndMove			✓
+PrintSecurity			✓
+ReplyMemo			✓
+SBPaneAddOnInfo			✓
+SBPaneCharacterInfo			✓
+SBPaneCharUnit			✓
+SBPaneColumnNo			✓
+SBPaneTaskProgress			✓
+SendToODT			✓
+ShapeCopyPasteClear			✓
+ShapeObjShowGuideLineBase	ShapeGuideLine		✓
+TextAlignPicker			✓
+TextShadeColor			✓
+TextShadeColorNone			✓
+ViewOptionColorCustom			✓
+ViewOptionColorCustomOption	ViewColorTheme		✓
+ViewOptionColorCustomTemplate	ViewProperties		✓
+VoiceCommand			✓

@@ -1,0 +1,22 @@
+{
+  "name": "gongmun",
+  "displayName": "공문서 작업 세트",
+  "version": "3.0.6",
+  "description": "한국 공공기관 공문서(HWPX) 작업 — 스킬 둘(gongmun 작업 흐름 · gongmun-readability 가독성)과 에이전트 둘(편집 · 독자). 라벨링·편철, 기결재본 기준 복제 작성, 검사·렌더·독자 확인 게이트, 결재 전환. 기관이 공문을 쓰는 방식은 플러그인이 정하지 않고 작업 폴더에서 읽는다.",
+  "author": {
+    "name": "JHyeok5",
+    "url": "https://github.com/JHyeok5"
+  },
+  "license": "Apache-2.0",
+  "keywords": [
+    "korean",
+    "hwpx",
+    "hwp",
+    "public-sector",
+    "document",
+    "공문서",
+    "한글"
+  ],
+  "homepage": "https://github.com/JHyeok5/gongmun",
+  "repository": "https://github.com/JHyeok5/gongmun"
+}
