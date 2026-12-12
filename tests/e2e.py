@@ -119,12 +119,49 @@ check("2027·40" in out and "1순위" in out, "start 가 1순위 = 2027·40 (해
 check(os.path.isfile(os.path.join(T, "_작업", "0-공간.md")), "0-공간.md 생겼다")
 check("레퍼런스" not in io.open(os.path.join(T, "_작업", "0-공간.md"), encoding="utf-8").read(), "0-공간.md 에 레퍼런스 줄 없음")
 
-# ── 2. 원고 · 확인 · pick ───────────────────────────────────
-w(os.path.join(T, "_작업", "1-원고.md"),
-  "# 원고\n\n## 산출물 매핑\n| 산출물 | 원고 절 |\n|---|---|\n| 공문 1·2회차 멘토링 운영 계획(안).hwpx | A |\n\n"
-  "## A. 공문\n1·2회차 멘토링을 운영하고자 합니다.\n")
+# ── 2. 기준본 읽기 · 원고 · 확인 · pick ─────────────────────────
+# 3.1 — 원고를 쓰기 전에 기준본을 읽는다(`study`). 원고는 「기준본에서 읽은 것」·「구성 대조」를 둔다
+_, out = cli("route", Q, expect=0)
+check("지금 — 기준본 읽기 ❌" in out and "`study" in out, "[3.1] route 「시작」 — 순서와 지금 상태(기준본 읽기 ❌)를 찍는다")
+_, out = cli("study", Q, expect=0)
+SM = os.path.join(T, "_작업", "1-기준본.md")
+smt = io.open(SM, encoding="utf-8").read() if os.path.isfile(SM) else ""
+check(all(h in smt for h in ("## 고른 기준본", "## 분량", "## 뼈대", "## 구성 대조", "## 전문")),
+      "[3.1] study — `_작업/1-기준본.md` 에 고른 기준본 · 분량 · 뼈대 · 구성 대조 틀 · 전문")
+check("40.hwpx" in smt.split("## 분량")[0], "[3.1] study — `pick` 과 같은 1순위 기준본(2027·40)을 읽는다")
+_m = re.search(r"<!-- 구성 대조 칸: (.*?) -->", smt)
+KEYS = _m.group(1).split(" | ") if _m else []
+check(KEYS[:1] == ["공문 · 1. 관련"] and any(k.startswith("붙임 · Ⅰ") for k in KEYS),
+      "[3.1] study — 구성 대조 칸이 기준본 장에서 나온다(공문 「1. 관련」 · 붙임 「Ⅰ」 상자 머리) %s" % KEYS[:3])
+WONKO0 = ("# 원고\n\n## 산출물 매핑\n| 산출물 | 원고 절 |\n|---|---|\n| 공문 1·2회차 멘토링 운영 계획(안).hwpx | A |\n\n"
+          "## A. 공문\n1·2회차 멘토링을 운영하고자 합니다.\n")
+w(os.path.join(T, "_작업", "1-원고.md"), WONKO0)
 cli("baton", Q, "record", "1-원고.md", expect=0)
+_, out = cli("route", Q, expect=0)
+check("⛔ 원고가 기준본을 읽고 쓴 것이 아니다" in out, "[3.1] route — 원고가 생겨 「제작」으로 넘어가도 구성 대조가 덜 됐으면 ⛔ 로 알린다")
+_, out = cli("confirm", Q, "원고 좋아요 진행해", expect=1)
+check("기준본 대조가 덜 됐다" in out and "구성 대조" in out, "[3.1] confirm — 「구성 대조」 없는 원고에는 확인을 남기지 않는다")
+_, out = cli("build", Q, "--unconfirmed", "그냥 만들어", expect=1)
+check("기준본을 읽고 쓴 것이 아니다" in out, "[3.1] build --unconfirmed — 원고 확인을 건너뛰어도 기준본 대조는 건너뛰지 못한다")
+_, out = cli("study", Q, expect=0)
+check("원고(`1-원고.md`)가 이미 있다" in out, "[3.1] study — 기준본을 읽기 전에 쓴 원고가 있으면 덧대지 말고 다시 출발하라고 알린다")
+LEARN = ("## 기준본에서 읽은 것\n- 공문은 「1. 관련 / 2. 한 문장과 가.~사. 개요 / 붙임」 세 덩어리\n"
+         "- 개요 항목은 한 줄씩 — 꾸밈말이 없다\n- 추진 배경·기대효과 장이 없다\n\n")
+COMP = ("## 구성 대조\n| 기준본 장 | 원고 장 | 판정 | 사유 |\n|---|---|---|---|\n"
+        + "".join(("| %s | — | 뺌 | 공문 단독 결재 건이라 붙임을 만들지 않는다 |\n" % k) if k.startswith("붙임")
+                  else ("| %s | %s | 같음 | |\n" % (k, k.split(" · ", 1)[-1])) for k in KEYS) + "\n")
+w(os.path.join(T, "_작업", "1-원고.md"), WONKO0.replace("## 산출물 매핑", LEARN + COMP + "## 산출물 매핑", 1))
+cli("baton", Q, "record", "1-원고.md", expect=0)
+_, out = cli("build", Q, "--unconfirmed", "그냥 만들어", expect=1)
+check("기준본 구성을 바꾸지 않는다" in out and "뺌 「붙임" in out,
+      "[3.1] build --unconfirmed — 확인 없이 지을 때는 기준본 장을 빼거나 더하지 못한다(실제 세션 시험)")
+_, out = cli("confirm", Q, "원고 좋아요 진행해", expect=1)
+check("⑤ⓐ 원고 검사를 안 돌렸다" in out, "[3.1] confirm — ⑤ⓐ 원고 검사를 지금 원고로 안 돌렸으면 확인을 남기지 않는다")
+cli("verify", Q)
 cli("confirm", Q, "원고 좋아요 진행해", expect=0)
+_, out = cli("route", Q, expect=0)
+check("⛔ 원고가 기준본을" not in out and "「제작」" in out,
+      "[3.1] route — 두 절을 채우고 확인받으면 ⛔ 가 사라지고 「제작」으로 간다")
 CP = os.path.join(T, "_작업", "2-후보.txt")
 _, out = cli("pick", Q, "--보기", expect=0)                       # 2.33.1 — 점검용: 순위표만, 파일은 안 남긴다
 check(not os.path.isfile(CP) and "--보기" in out and " 1    " in out and "전체는 `_작업/2-후보.txt`" not in out,
@@ -132,7 +169,7 @@ check(not os.path.isfile(CP) and "--보기" in out and " 1    " in out and "전�
 _, out = cli("pick", Q, expect=0, show=("남김", " 1    ", "결재 목록"))
 check(os.path.isfile(CP), "pick 이 2-후보.txt 를 남겼다")
 cand = io.open(CP, encoding="utf-8").read() if os.path.isfile(CP) else ""
-check("1-원고.md rev 1" in cand, "2-후보.txt 머리에 원고 rev 1")
+check(re.search(r"1-원고\.md rev \d", cand), "2-후보.txt 머리에 원고 rev")
 check("레퍼런스" not in "\n".join(l for l in cand.splitlines() if l.startswith("지문")), "후보에 레퍼런스 폴더 파일 없음")
 fp = re.findall(r"^지문 ([0-9a-f]{16}) (\d) (.+)$", cand, re.M)
 check(fp and fp[0][1] == "1" and fp[0][2].endswith("40.hwpx"), "지문 첫 줄 = 1순위 40번")
@@ -403,6 +440,9 @@ check(any("수신 사본 1개" in l for l in _rl) and not any(l.startswith("❌"
       "수신 사본은 ④ 빌드 밖·③⑤⑥⑦ 판정에 안 걸리고 ⚠ 로 보인다")
 _, o = cli("check", Q)
 check("수신 안내서" not in o, "check 는 수신 사본을 돌지 않는다")
+# 3.1 — 검사 ⓛ 분량이 배턴에 남는다(복제원과 같은 양 → 막지 않음)
+_ck = io.open(os.path.join(T, "_작업", "3-검사.txt"), encoding="utf-8").read()
+check("ⓛ 분량 — 서술" in _ck and "1.4배 넘게 긴 산출물 0개" in _ck, "[3.1] check — 검사 ⓛ 분량(복제원 대비)이 `3-검사.txt` 에 남는다")
 with io.open(OUTR, "ab") as f:
     f.write(b"x")
 _, o = cli("gate", Q)
@@ -926,6 +966,7 @@ else:
     _git("commit", "-q", "-m", "c3")
     rc, o = _pub(_out, "--repo", "someone/pub-repo", "--words", _wf)
     check(rc == 1 and "이름 — " in o and _rd("README.md") == _before, "[3.0.5] 공개판 — 낱말이 하나라도 있으면 내지 않는다")
+
 
 bad = [m for ok, m in RESULTS if ok is False]
 for ok, m in RESULTS:

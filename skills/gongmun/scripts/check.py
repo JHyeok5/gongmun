@@ -1859,3 +1859,30 @@ for _ti, _tb in enumerate(s.iter(Q("tbl"))):
         print("㉝ ⚠ T%d 머리 %r 넘침 %.2f배 — 폭 %s → %d 권장"
               % (_ti, _s33[:20], _f33, _tc.find("hp:cellSz", NS).get("width"), _need))
 print("㉝ 머리글 넘침 %d건" % _n33)
+
+# ⓛ 분량 — 복제원(결재본)보다 길어졌나 (3.1 · 현장 사용 보고 「자꾸 장황하게 만든다」)
+#   ★ 서식은 다 맞는데 한 줄이던 항목이 세 줄이 되고 결재본에 없던 장이 붙었다 — 검사가 그것을 못 봤다.
+#   ★ 재는 법은 `study.measure` 하나다 — 원고 때 `study` 가 보인 수치와 여기 수치가 갈리지 않는다.
+#     서술 = 표 밖 문단 글자(빈칸 뺌). 표는 일정·명단처럼 자료에 따라 늘어나니 세지 않는다.
+#   ★ 차단은 1.5배 넘고 +200자 이상 — 짧은 공문 몇 글자에 막히지 않게. 1.2배부터 ⚠.
+#   ★ 기본 골격(자리표뿐)이 복제원이면 맞대지 않는다.
+import study as _STU
+_n_l = 0
+if REF and os.path.isfile(REF) and "assets/skeleton" not in REF.replace("\\", "/"):
+    _ll, _bl = _STU.compare(OUT, REF, gongmun=GONGMUN)
+    for _x in _ll:
+        print(_x)
+    _n_l = 1 if _bl else 0
+elif REF and "assets/skeleton" in REF.replace("\\", "/"):
+    print("ⓛ 분량 — 복제원이 기본 골격(자리표)이라 맞대지 않는다")
+    # ★ 기준본이 없어도 공문은 짧아야 한다 — 기준본 없이 걸 수 있는 선 하나(알리기만)
+    try:
+        _m_l = _STU.measure(OUT)
+        if GONGMUN and _m_l["chars"] > _STU.GONGMUN_SOFT_MAX:
+            print("ⓛ ⚠ 공문 본문 서술이 %d자 — 기준본이 없어도 공문은 %d자 안팎이면 충분하다. 붙임에 둘 것을 공문에 풀지 않았나"
+                  % (_m_l["chars"], _STU.GONGMUN_SOFT_MAX))
+    except Exception:
+        pass
+else:
+    print("ⓛ 분량 — 복제원이 없어 맞대지 않는다")
+print("ⓛ 분량 — 복제원보다 %.1f배 넘게 긴 산출물 %d개" % (_STU.limits(GONGMUN)[0], _n_l))

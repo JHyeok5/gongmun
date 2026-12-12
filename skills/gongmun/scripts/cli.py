@@ -29,6 +29,7 @@
   approvals             결재 전환 후보 — 미결재 과업과 결재 목록(기안한문서.xls) 대조
   approve "<과업>" <번호> <시행일> [--apply]   결재 전환 — 폴더·파일명·결재 목록 (기본 미리보기)
   struct  <질의|파일.hwpx>  hwpx 구조 요약 — 표·문단 (② 복제원 고르기)
+  study   <질의>        ★ 원고 전에 — 기준본의 뼈대·분량·전문을 `_작업/1-기준본.md` 로 (구성 대조 틀 포함 · ① §0-3 · 3.1)
   pick    <질의> [--all] [--보기] 기준본 후보 — 기결재 과업에서 순위표 + `_작업/2-후보.txt` (② §4-5) · --보기 는 파일을 남기지 않는다
   note    "무엇" "처방" [상태] [어디]   개선 대장에 한 줄 — 상태 반영/대기/정정/기록 · 어디 코드/스킬/문서(스킬 결함 → 배포자) · 운용 · 관행(이 기관의 방식 → 이 폴더에만)
   case    [가독성 "<제목>" "<무엇>" "<왜>" ["<가져갈 방향>" "<넘치면 안 되는 곳>"] | 판례 "<무엇을 만났나>" "<어떻게 판정했나>" "<근거>" "<다음엔>"] [--tag <꼬리표>]
@@ -705,9 +706,39 @@ def _report_task(root, r):
     if archived:
         out("→ 흐름이 끝나 배턴을 회수한 과업이다 — 산출물만 남아 있는 것이 정상.")
         out("  반려·수정으로 다시 손대려면 먼저 — reopen \"<과업>\" (배턴이 되돌아온다)")
+    # ★ 3.1 — 원고가 있는데 기준본 대조가 덜 됐으면 어느 구간이든 먼저 알린다(원고가 생기면 「제작」으로 넘어가 시작 줄이 안 보인다)
+    if not archived and os.path.isfile(baton.path(task, "1-원고.md")) and filing._since(task, "1-원고.md", "3.1"):
+        _b31r = filing.judge_구성(task)[0]
+        if _b31r:
+            out("⛔ 원고가 기준본을 읽고 쓴 것이 아니다 — %s" % _b31r[0][:120])
+            out("   `study \"%s\"` → 원고 「기준본에서 읽은 것」·「구성 대조」 → 사용자 확인. 그 전에는 `confirm`·`build` 가 멈춘다 (① §0-3)"
+                % r["rel"].split("/")[-1][:40])
+        else:
+            import proof as _pf2
+            if _pf2.confirm_state(task)[0] == "없음" and filing.verify_a_state(task) != "됨":
+                out("⛔ 원고를 사용자에게 보이기 전에 — ⑤ⓐ 원고 검사 `verify \"%s\"` 를 지금 원고로 돌린다. 걸린 것을 함께 보이고 `confirm` (안 돌리면 confirm 이 멈춘다)"
+                    % r["rel"].split("/")[-1][:40])
+    if archived:
+        pass
     elif sec["next"]:
         out("→ 이번 세션은 「%s」 구간 — %s" % (sec["next"]["key"], sec["next"]["skills"]))
         if sec["next"]["key"] == "시작":
+            # ★ 3.1 — 시작 구간의 순서와 지금 어디까지 왔나. 건너뛰면 게이트 ①·confirm·build 가 막는다
+            import proof as _pf
+            _q1 = r["rel"].split("/")[-1][:40]
+            _has_st = os.path.isfile(baton.path(task, filing.STUDY))
+            _has_wk = os.path.isfile(baton.path(task, "1-원고.md"))
+            _b31 = filing.judge_구성(task)[0] if (_has_st and _has_wk) else ["-"]
+            _cst = _pf.confirm_state(task)[0] if _has_wk else "없음"
+            _vas = filing.verify_a_state(task) if _has_wk else "없음"
+            out("  순서 — ① `study \"%s\"` → `_작업/%s` 를 끝까지 읽는다(구성·분량·쓰는 방식)" % (_q1, filing.STUDY))
+            out("         ② 원고 `1-원고.md` — 「기준본에서 읽은 것」·「구성 대조」·「읽는 사람」 절 (① §0-2·§0-3)")
+            out("         ③ ⑤ⓐ 원고 검사 `verify \"%s\"`   ④ 원고 · 구성 대조 · ⓐ 에 걸린 것을 사용자에게 보이고 → `confirm`" % _q1)
+            out("  지금 — 기준본 읽기 %s · 원고 %s · 구성 대조 %s · ⑤ⓐ 원고 검사 %s · 사용자 확인 %s"
+                % ("✅" if _has_st else "❌", "✅" if _has_wk else "❌",
+                   "✅" if not _b31 else "❌", "✅" if _vas == "됨" else ("⚠ 원고가 바뀌었다" if _vas == "옛 원고" else "❌"),
+                   "✅" if _cst in ("확인", "생략") else ("⚠ 확인 뒤 바뀜" if _cst == "확인 뒤 바뀜" else "❌")))
+            out("  (건너뛰면 — 게이트 ① · `confirm` · `build` 가 막는다)")
             # ★ 내용 조사 (2026-11-08) — 새 결재건이면 원고 전에 판단한다. 코드가 근거를 찍어 준다
             _h = filing.research_hint(task)
             out("  내용 조사 — %s · %s%s" % (_h["need"], _h["why"],
@@ -1690,13 +1721,34 @@ def cmd_build(root, args):
     # ★ 원고 확인 (2026-11-08) — 원고를 사용자에게 보이지 않고 짓는 것이 가장 흔한 건너뛰기다.
     #   확인 기록이 없으면 짓지 않는다. 사용자가 「그냥 만들어」라고 했으면 그 말을 그대로 남기고 짓는다.
     _st, _rec = proof.confirm_state(task)
-    if _st == "없음":
-        if unconf is None or not unconf.strip():
-            out("❌ 빌드를 멈춘다 — 원고를 사용자에게 확인받은 기록이 없다 (① §7).")
-            out("   ① 원고를 보이고, 사용자가 진행을 말하면 — confirm \"%s\" \"<사용자 말 그대로>\"" % (q or rows[0]["rel"]))
-            out("   ② 사용자가 확인 없이 지으라고 했으면 — build \"%s\" --unconfirmed \"<사용자 말 그대로>\"" % (q or rows[0]["rel"]))
-            out("   모델이 스스로 판단해 넘기지 않는다. 남긴 말은 게이트가 「건너뛴 것」으로 사용자에게 보인다.")
+    if _st == "없음" and (unconf is None or not unconf.strip()):
+        out("❌ 빌드를 멈춘다 — 원고를 사용자에게 확인받은 기록이 없다 (① §7).")
+        out("   ① 원고를 보이고, 사용자가 진행을 말하면 — confirm \"%s\" \"<사용자 말 그대로>\"" % (q or rows[0]["rel"]))
+        out("   ② 사용자가 확인 없이 지으라고 했으면 — build \"%s\" --unconfirmed \"<사용자 말 그대로>\"" % (q or rows[0]["rel"]))
+        out("   모델이 스스로 판단해 넘기지 않는다. 남긴 말은 게이트가 「건너뛴 것」으로 사용자에게 보인다.")
+        return 1
+    # ★ 3.1 — 기준본을 안 읽고 쓴 원고로는 짓지 않는다. `--unconfirmed` 로 원고 확인을 건너뛰어도 이것은 남는다
+    _b3, _w3 = filing.judge_구성(task)
+    _s31 = filing._since(task, "1-원고.md", "3.1")
+    if _b3 and _s31:
+        out("❌ 빌드를 멈춘다 — 원고가 기준본을 읽고 쓴 것이 아니다 (① §0-3).")
+        for x in _b3:
+            out("   · %s" % x)
+        out("   `study \"%s\"` → 원고 「기준본에서 읽은 것」·「구성 대조」 → 사용자 확인 → 다시 build" % (q or rows[0]["rel"]))
+        return 1
+    # ★ 3.1 — 확인 없이 지을 때는 기준본 구성을 바꾸지 않는다. 실제 세션 시험: 「급해 · 묻지 말고 끝까지」에
+    #   기준본 장 하나를 「자료에 근거가 없다」며 빼고 확인 없이 지었다. 구성을 바꾸는 것은 사용자가 본 원고만
+    if _st == "없음" and _s31:
+        import study as _stm
+        _ch = _stm.changes(baton.read(task, "1-원고.md") or "")
+        if _ch:
+            out("❌ 빌드를 멈춘다 — 확인 없이 지을 때는 기준본 구성을 바꾸지 않는다 (① §0-3).")
+            for v, n, why in _ch[:6]:
+                out("   · %s 「%s」 — %s" % (v, n[:30], why[:50] or "사유 없음"))
+            out("   ① 기준본 장을 살려 쓴다 — 「같음」·「바꿈」으로(자료가 없는 수치·날짜만 비운다). 더할 내용은 기존 장 안에")
+            out("   ② 구성을 바꿔야 하면 — 원고와 「구성 대조」를 사용자에게 보이고 `confirm`")
             return 1
+    if _st == "없음":
         proof.add(task, "skip", {"step": "원고 확인", "words": unconf.strip()})
         out("⚠ 원고 확인 없이 짓는다 — 사용자 말: 「%s」 (장부에 남았다)" % unconf.strip())
     elif _st == "확인 뒤 바뀜":
@@ -2066,6 +2118,52 @@ def cmd_research(root, args):
     return 0
 
 
+def cmd_study(root, args):
+    """기준본 읽기 — 원고를 쓰기 **전에** (① §0-3 · 3.1).
+
+    `pick` 과 같은 순위로 기준본을 골라 뼈대(장 구성과 장마다 쓴 양) · 분량 · 구성 대조 틀 · 전문을
+    `_작업/1-기준본.md` 에 쓴다. 원고는 그것을 읽고 「기준본에서 읽은 것」·「구성 대조」 절을 둔다 —
+    게이트 ① · `confirm` · `build` 가 그 두 절을 본다. 다시 돌리면 새로 쓴다(기준본이 바뀌었을 수 있다).
+    """
+    import study as stmod
+    if not args:
+        out("사용 — study <질의>"); return 2
+    rows = _pick(root, " ".join(args), open_only=False)
+    if _one(rows, " ".join(args), "`study` (기준본 읽기)") is None:
+        return 1
+    task = rows[0]["path"]
+    if rows[0].get("state") == "기결재":
+        out("❌ 기결재 과업이다 — `study` 는 새로 쓸(미결재) 과업에서 돌린다. 기결재 폴더에는 아무것도 쓰지 않는다 (잠금 5)")
+        return 1
+    baton.ensure(task)
+    p, n = stmod.write(task, root, out=out)
+    out("과업 %s" % rows[0]["rel"])
+    if not n:
+        out("기준본 없음 — 기결재 과업 어디에도 후보가 없다. 기본 골격으로 짓는다 (② §1-2)")
+        out("  ★ 받아 둔 결재본이 있으면 먼저 들인다 — `bring <결재본.hwpx> --business … --project … --no … --date …` (setup ③) → `study` 다시")
+        out("    다운로드·임시 폴더에 둔 결재본은 읽지 않는다. 그대로 지으면 이 기관의 구성·분량이 아니라 기본 골격을 닮는다")
+        out("→ `_작업/%s` · 원고에는 `구성 대조: 기준본 없음 — 기본 골격` 한 줄" % stmod.NAME)
+        return 0
+    t = io.open(p, encoding="utf-8").read()
+    for ln in t.splitlines():
+        if ln.startswith("| 공문 ") or ln.startswith("| 붙임"):
+            if "| 기준본 장 |" in ln or ln.count("|") > 8:
+                continue
+            cells = [c.strip() for c in ln.strip("|").split("|")]
+            if len(cells) >= 7:
+                out("  %s %s순위 — %s · 서술 %s · 문단 %s · 표 %s" % (cells[0], cells[1], cells[2].strip("`"), cells[3], cells[4], cells[6]))
+    keys = stmod.study_keys(t)
+    out("→ `_작업/%s` — 뼈대 %d장 · 분량 · 구성 대조 틀 · 전문" % (stmod.NAME, len(keys)))
+    out("  **이 파일을 끝까지 읽고** 원고를 쓴다. 가져오는 것은 구성·분량·쓰는 방식 — 사실(번호·날짜·수치·이름)은 이번 자료에서")
+    out("  원고에 둘 절 — `## 기준본에서 읽은 것`(세 줄 이상) · `## 구성 대조`(기준본 장 %d개 빠짐없이 · 같음이 아니면 사유)" % len(keys))
+    out("  원고를 보일 때 구성 대조 표를 함께 보인다 → `confirm` (없으면 confirm·build 가 멈춘다 · 게이트 ①)")
+    # ★ 실제 세션 시험 — 기준본을 읽기 전에 쓴 원고가 남아 있으면, 그 원고에 구성 대조를 덧대어 옛 구성(장 하나 뺌)을 그대로 지었다
+    if os.path.isfile(baton.path(task, "1-원고.md")) and not stmod._section(baton.read(task, "1-원고.md") or "", "구성 대조"):
+        out("⚠ 원고(`1-원고.md`)가 이미 있다 — 기준본을 읽기 전에 쓴 원고다. 구성 대조로 덧대지 말고, 위 뼈대에서 다시 출발해")
+        out("   장 구성·항목·분량을 기준본에 맞춰 고쳐 쓴다. 옛 원고와 달라진 곳은 원고를 보일 때 함께 알린다")
+    return 0
+
+
 def _task1(root, args, what):
     rows = _pick(root, args[0] if args else "", open_only=False) if args else []
     if not args or _one(rows, args[0], what) is None:
@@ -2321,6 +2419,23 @@ def cmd_confirm(root, args):
     sh = proof.wonko_sha(task)
     if not sh:
         out("❌ `_작업/1-원고.md` 가 없다 — 확인할 원고가 없다"); return 1
+    # ★ 3.1 — 구성 대조가 덜 된 원고에는 확인을 남기지 않는다. 사용자가 기준본과 어디가 다른지 보고 승인해야 한다
+    _b, _w = filing.judge_구성(task)
+    if _b and filing._since(task, "1-원고.md", "3.1"):
+        out("❌ 원고 확인을 남기지 않았다 — 기준본 대조가 덜 됐다 (① §0-3)")
+        for x in _b:
+            out("   · %s" % x)
+        out("   `study \"%s\"` → 원고에 두 절을 채우고, 원고와 함께 「구성 대조」 표를 사용자에게 보인 뒤 다시 confirm"
+            % (args[0]))
+        return 1
+    # ★ 3.1 — ⑤ⓐ 원고 검사를 지금 원고로 돌렸나. 실제 세션 시험에서 원고를 쓰고 ⓐ 없이 바로 보였다(건너뛴 단계)
+    _va = filing.verify_a_state(task)
+    if _va != "됨" and filing._since(task, "1-원고.md", "3.1"):
+        out("❌ 원고 확인을 남기지 않았다 — ⑤ⓐ 원고 검사를 %s (① §7)" % ("안 돌렸다" if _va == "없음" else "고친 원고로 다시 돌리지 않았다"))
+        out("   `verify \"%s\"` → 걸린 것(❌)을 원고와 함께 사용자에게 보이고, 사용자가 진행을 말하면 다시 confirm" % args[0])
+        return 1
+    for x in _w:                                     # ★ 3.1 — 원고가 기준본보다 길다 같은 경고는 확인 때 사용자에게 보인다
+        out("⚠ %s" % x)
     rec = proof.add(task, "confirm", {"what": "원고", "sha": sh, "words": args[1].strip(), "src": src or "이번 대화"})
     out("원고 확인을 남겼다 — %s · 원고 지문 %s · 사용자: 「%s」" % (rel_, sh, rec["words"]))
     return 0
@@ -3238,6 +3353,7 @@ CMDS = {
     "cite": cmd_cite,
     "wrap": cmd_wrap,
     "research": cmd_research,
+    "study": cmd_study,
     "opendata": cmd_opendata,
     "confirm": cmd_confirm,
     "dispatch": cmd_dispatch,

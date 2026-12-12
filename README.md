@@ -13,6 +13,7 @@ A Claude plugin for Korean public-sector document work (HWPX): filing, drafting 
 | 스킬 | `gongmun-readability` | 완성본을 렌더해 보고 읽는 사람이 멈칫하는 자리를 고치는 가독성 루프 · 사용자가 한글에서 고친 자리로부터 배우기 | AI 가 요청에 맞춰 고른다(「가독성 봐줘」 등) |
 | 에이전트 | `gongmun:editor` | 편집 — 복제 지도·진단·HWPX 편집·검사·대조·렌더 | 메인이 `dispatch <과업> editor` 뒤에 |
 | 에이전트 | `gongmun:reader` | 독자 확인 — 처음 받는 결재권자의 눈으로 쪽 이미지만 보고 다섯 답과 멈칫 | 메인이 `dispatch <과업> reader` 뒤에 |
+| 훅 | 끝내기 전 점검 (Stop) | 산출물을 고친 뒤 검사·게이트를 안 돌리고 끝내려 하면 한 번 멈춰 세운다 — 작업 폴더 안에서만 · 최근 3시간 안에 바뀐 산출물만 | Claude Code · Cowork 가 자동으로 |
 
 에이전트의 할 일은 `dispatch` 가 쓰는 **지시문 파일이 정본**입니다. 에이전트 정의는 도구를 좁히고 테두리만 둡니다(독자는 Read·Write·Bash 만 · 둘 다 다른 에이전트·스킬을 부르지 못함).
 

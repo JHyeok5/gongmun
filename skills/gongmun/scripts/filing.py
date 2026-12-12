@@ -1039,7 +1039,7 @@ def nondoc_title_violation(lb):
 #   editor — 편집 에이전트가 읽는다: `dispatch <과업> editor` 가 지시문에 절대 경로로 넣는다
 #   docs   — 서브에이전트가 없는 길(옛 길): 이 세션이 다 읽는다 = main + editor (지시문 틀은 뺀다)
 SECTIONS = [
-    {"key": "시작", "skills": "⓪ + (①조사 — 필요할 때만) + ① + ⑤ⓐ",
+    {"key": "시작", "skills": "⓪ + 기준본 읽기(`study`) + (①조사 — 필요할 때만) + ① + ⑤ⓐ",
      "main": ["0-filing.md", "1-plan.md", "5-verify.md"], "editor": [],
      "docs": ["0-filing.md", "1-plan.md", "5-verify.md"],
      "batons": ["0-공간.md", "1-원고.md"]},
@@ -1426,6 +1426,7 @@ GATE_SINCE = {
     # ★ 배포하는 날로 맞춘다 — 옛 판으로 쓴 배턴이 새 칸 때문에 막히지 않게.
     "2.29": "2026-11-22",        # 배포일 — 2.29 와 2.30 을 한 번에 올렸다(PC 원본 적용 2026-11-22)
     "2.30": "2026-11-22",        # 「읽는 사람」 절(게이트 ①) · 독자 확인(게이트 ⑦) · 편집 지시 받음(게이트 ④)
+    "3.1": "2026-12-11",         # 기준본 읽기(`study`) · 원고 「기준본에서 읽은 것」·「구성 대조」(게이트 ① · confirm · build)
 }
 
 CANDS = "2-후보.txt"                                  # `pick` 이 남기는 작업 파일 — 배턴이 아니다
@@ -2734,7 +2735,48 @@ def gate_1_원고(task):
         B.append("「읽는 사람」 절이 없다 — 읽는 사람·무엇을·왜·언제·얼마로·누가 여섯 줄. 없는 것은 「해당 없음」 (① §0-2)")
     elif empty:
         B.append("「읽는 사람」 절에 빈 줄 — %s. 지어내지 말고 없는 것은 「해당 없음」이라 쓴다 (① §0-2)" % " · ".join(empty))
+    # ★ 기준본 읽기 · 구성 대조 (3.1) — 원고를 쓰기 전에 기준본의 구성·분량·쓰는 방식을 읽었나.
+    #   서식만 닮고 구성·분량은 제 식으로 짓던 것을 막는다(현장 사용 보고). 시행일 전 원고는 ⚠ 로만
+    b3, w3 = judge_구성(task, t)
+    (bad if _since(task, "1-원고.md", "3.1") else warn).extend(b3)
+    warn += w3
     return (not bad), bad, warn
+
+
+STUDY = "1-기준본.md"                                  # `study` 가 남기는 작업 파일 — 배턴이 아니다
+
+
+def verify_a_state(task):
+    """⑤ⓐ 원고 검사를 **지금 원고**로 돌렸나 → "됨" · "옛 원고" · "없음" (3.1 · 실제 세션 시험에서 건너뛴 단계).
+
+    `verify` 가 남기는 `5-대조.md` 는 머리에 앞 단계(`1-원고.md` rev)를 적는다. 그 rev 가 지금 원고와 같고,
+    원고가 그 뒤에 고쳐지지 않았으면 「됨」이다.
+    """
+    p5 = baton.path(task, "5-대조.md")
+    pw = baton.path(task, "1-원고.md")
+    if not os.path.isfile(p5):
+        return "없음"
+    dep = (baton.info(task, "5-대조.md").get("deps") or {}).get("1-원고.md")
+    cur = baton.info(task, "1-원고.md").get("rev")
+    if dep is None or cur is None or dep != cur:
+        return "옛 원고"
+    if os.path.isfile(pw) and os.path.getmtime(pw) > os.path.getmtime(p5) + 1:
+        return "옛 원고"
+    return "됨"
+
+
+def judge_구성(task, t=None):
+    """원고의 「기준본에서 읽은 것」·「구성 대조」 → (막을 것, 경고). 시행일 판정은 부르는 쪽이 한다 (3.1)."""
+    import study as _st
+    if t is None:
+        t = _txt(task, "1-원고.md")
+    if t is None:
+        return [], []
+    sm = _txt(task, STUDY)
+    bad, warn = _st.judge(t, sm)
+    if sm is not None:
+        warn += _st.size_warn(t, sm)
+    return bad, warn
 
 
 # ── ① 내용 조사 (2026-11-08 신설) ──────────────────────────────────────
@@ -3385,6 +3427,11 @@ CHECKS = [
     ("㊾", "표 배경 ↔ 글자색 대비",      "경고", "④ 편집", "끝수",  "셀 배경과 글자색의 명도차(0.299R+0.587G+0.114B)가 50 미만 — 글자가 묻힌다. 남색 배경+흰 글씨 표에서 **배경만** 바꾸면 바로 난다(2026-09-05 예산표 스타일 교체 때 그럴 뻔했다). 실측 — 기결재 공문 53건 중 4건(8%)이 걸리는데 넷 다 `#0C0C8E` 배경 ↔ 검정 글씨로 **같은 복제원 유래**라 차단하지 않고 경고로 둔다"),
     ("㊿", "줄 나눔 · 최소 공백", "차단", "④ 편집", "끝수",  "쓰이는 paraPr 이 문서 관행 「줄 나눔」·「최소 공백」과 다르다 — 확정일 때만 막는다. 값이 「자유」면 보지 않고 기준본 값을 둔다(3.0 · 2.x 는 어절·25% 고정). 값이 있으면 `hwpx.save()` 의 `autofix_break()` 가 맞춘다"),
 ]
+CHECKS.append(
+    ("ⓛ", "분량 — 복제원 대비",     "차단", "① 원고", "끝수",
+     "표 밖 문단 글자가 복제원(결재본)보다 공문은 1.4배(+120자) · 붙임은 1.5배(+200자) 넘게 많다 — 결재본의 양을 넘겨 장황해졌다"
+     "(3.1 · 현장 사용 보고). 공문 1.15배 · 붙임 1.2배부터는 ⚠. 늘린 까닭은 원고 「구성 대조」 사유 칸에 적고, "
+     "그래도 둘 것이면 `allow <과업> ⓛ \"<사용자 말>\"`"))
 CHECK_MARKS = {c[0] for c in CHECKS}
 BLOCKING = [c for c in CHECKS if c[2] == "차단"]
 
@@ -3443,8 +3490,10 @@ def judge_3_검사(t):
                 warn.append("⑱ 열 안에서 볼드가 갈린 셀 %d개 — 어느 한 행만 뜬금없이 굵다 "
                             "(E.autofix_table_bold 로 내린다)" % c18)
     for ln in t.splitlines():
-        if "❌" in ln and not re.match(r"^\s*[①⑨⑭㉗㉘㉙]", ln):
+        if "❌" in ln and not re.match(r"^\s*[①⑨⑭㉗㉘㉙ⓛ]", ln):
             warn.append("❌ " + ln.strip()[:70])
+        elif re.match(r"^\s*ⓛ ⚠", ln):                  # 분량 경고 — 막지 않고 보인다 (3.1)
+            warn.append(ln.strip()[:110])
     return (not bad), bad, warn
 
 
@@ -4858,6 +4907,7 @@ def selftest(root, full=False):
         _selftest_survey(ok, fail, warn)
         _selftest_orgread(ok, fail, warn)
         _selftest_301(ok, fail, warn)
+        _selftest_31(ok, fail, warn)
     return {"ok": ok, "fail": fail, "warn": warn}
 
 
@@ -5204,6 +5254,254 @@ def _selftest_labels(ok, fail, warn):
     finally:
         LABELS = _keep
         shutil.rmtree(_tmp, ignore_errors=True)
+
+
+def _selftest_31(ok, fail, warn):
+    """3.1 — 현장 사용 보고: 기준본의 구성·내용을 못 살림 · 장황함 · 단계 건너뜀.
+    기준본 읽기(`study.measure`·뼈대) · 원고 「기준본에서 읽은 것」·「구성 대조」 판정 · 검사 ⓛ 분량 · 게이트 ③ 이 ⓛ 를 막는다."""
+    import shutil
+    import tempfile
+    import zipfile
+    import study as ST
+    _tmp = tempfile.mkdtemp(prefix="gongmun_31_")
+    _bad = []
+    try:
+        sk = skeleton_dirs()
+        _att = sk.get("붙임") or ""
+        _gm = sk.get("공문") or ""
+        if os.path.isdir(_att):
+            _att = next((os.path.join(_att, f) for f in sorted(os.listdir(_att)) if f.endswith(".hwpx")), "")
+        if os.path.isdir(_gm):
+            _gm = next((os.path.join(_gm, f) for f in sorted(os.listdir(_gm)) if f.endswith(".hwpx")), "")
+        # ① 뼈대 — 한 줄 상자 장 머리(Ⅰ │ 개요)를 장으로 · 공문 「붙임」 목록 번호를 장으로 읽지 않는다
+        ma = ST.measure(_att)
+        tops = [h["label"] for h in ma["heads"] if h["lv"] == 0]
+        if ma["top"] != "상자" or len(tops) != 5 or not tops[0].startswith("Ⅰ"):
+            _bad.append("붙임 골격 뼈대 — 맨 위 %r · 장 %r" % (ma["top"], tops))
+        mg = ST.measure(_gm)
+        gt = [h["label"] for h in mg["heads"] if h["lv"] == 0]
+        if gt[:1] != ["1. 관련"] or gt[-1:] != ["붙임"] or len(gt) != 3:
+            _bad.append("공문 골격 뼈대 — %r (1. 관련 · 2. … · 붙임 셋이어야 한다)" % gt)
+        if ST.level_of("2026. 8. 10. 시행")[0] is not None or ST.level_of("간. 이상")[0] is not None:
+            _bad.append("날짜·낱말을 항목 기호로 읽었다")
+        # 실제 결재본에서 놓친 꼴 (12-11 사용자 결재본 확인) — 번호 뒤 숫자로 시작하는 항목 · 비율 쌍점 · 괄호로 시작하는 장 이름
+        for _t9, _want in (("4. 1:다 대면 컨설팅 운영", "4. 1:다 대면 컨설팅 운영"), ("1. 1라운드 진출자 멘토링", "1. 1라운드 진출자 멘토링"),
+                           ("가. 일시: 2026. 12. 1.", "가. 일시"), ("가.일시:2026", "가.일시"), ("5. [○○] 프로젝트 내 위치", "5. [○○] 프로젝트 내 위…")):
+            if ST.level_of(_t9)[0] is None or ST.label(_t9) != _want:
+                _bad.append("항목 「%s」 — 기호 %r · 이름 %r (기대 %r)" % (_t9, ST.level_of(_t9)[1], ST.label(_t9), _want))
+        if ST.level_of("12. 25.(목) 14:00")[0] is not None:
+            _bad.append("날짜 줄 「12. 25.(목)」을 항목으로 읽었다")
+        if ST.label("1. 관련: ○○과-1234(2026. 3. 4.)") != "1. 관련":
+            _bad.append("장 머리에 사실(번호·날짜)이 묻어 나간다 — %r" % ST.label("1. 관련: ○○과-1234(2026. 3. 4.)"))
+        # ② 원고 판정
+        sm = ("<!-- 분량: 공문=200 · 붙임=300 -->\n<!-- 구성 대조 칸: 공문 · 1. 관련 | 붙임 · Ⅰ 개요 | 붙임 · Ⅱ 일정 -->\n")
+        learned = "## 기준본에서 읽은 것\n- 공문은 관련·본문·붙임 세 덩어리\n- 개요 항목은 한 줄씩\n- 배경·기대효과 장이 없다\n\n"
+        comp = ("## 구성 대조\n| 기준본 장 | 원고 장 | 판정 | 사유 |\n|---|---|---|---|\n"
+                "| 공문 · 1. 관련 | 1. 관련 | 같음 | |\n| 붙임 · Ⅰ 개요 | Ⅰ 개요 | 같음 | |\n"
+                "| 붙임 · Ⅱ 일정 | — | 뺌 | 하루 행사라 일정표가 필요 없다 |\n")
+        cases = (("기준본을 안 읽음", learned + comp, None, True),
+                 ("두 절 다 있음", learned + comp, sm, False),
+                 ("읽은 것 없음", comp, sm, True),
+                 ("읽은 것 두 줄", learned.replace("- 배경·기대효과 장이 없다\n", ""), sm, True),
+                 ("구성 대조 없음", learned, sm, True),
+                 ("기준본 장 빠짐", learned + comp.replace("| 붙임 · Ⅱ 일정 | — | 뺌 | 하루 행사라 일정표가 필요 없다 |\n", ""), sm, True),
+                 ("뺌인데 사유 없음", learned + comp.replace("하루 행사라 일정표가 필요 없다", ""), sm, True),
+                 ("더함인데 사유 자리표", learned + comp + "| — | Ⅲ 기대효과 | 더함 | {사유} |\n", sm, True),
+                 ("판정 낱말이 아님", learned + comp.replace("| Ⅰ 개요 | 같음 |", "| Ⅰ 개요 | ✅ |"), sm, True),
+                 ("기준본 없음 — 기본 골격", "", "<!-- 기준본 없음 · 기본 골격 -->\n", False))
+        # 장을 많이 더하면 알린다 — 기준본 장 9개에 셋을 더한 실제 사례
+        _sm9 = "<!-- 구성 대조 칸: %s -->\n" % " | ".join("붙임 · Ⅰ%d 장" % k for k in range(9))
+        _cmp9 = ("## 구성 대조\n| 기준본 장 | 원고 장 | 판정 | 사유 |\n|---|---|---|---|\n"
+                 + "".join("| 붙임 · Ⅰ%d 장 | 같은 장 | 같음 | |\n" % k for k in range(9))
+                 + "".join("| — | 새 장 %d | 더함 | 공고문에 있어서 |\n" % k for k in range(3)))
+        _b9, _w9 = ST.judge(learned + _cmp9, _sm9)
+        if _b9 or not any("더한 장이 3개" in x for x in _w9):
+            _bad.append("기준본 9장에 셋을 더했는데 경고가 없다 — %r %r" % (_b9, _w9))
+        for name, md, sm_, want in cases:
+            b, _w = ST.judge(md, sm_)
+            if bool(b) != want:
+                _bad.append("원고 판정 「%s」 — %s" % (name, "막아야 하는데 통과" if want else "통과해야 하는데 막음: %s" % b[:1]))
+        # 뺀 장은 경고로 하나하나 보인다 · changes() 는 뺌·더함만 (확인 없이 지을 때 build 가 이것을 막는다)
+        _bd, _wd = ST.judge(learned + comp, sm)
+        _chd = ST.changes(learned + comp + "| — | Ⅲ 시상 | 더함 | 공고에 시상이 있다 |\n")
+        if _bd or not any("기준본 장 1개를 뺐다" in x and "「붙임 · Ⅱ 일정」" in x for x in _wd) \
+                or [c[0] for c in _chd] != ["뺌", "더함"] or _chd[1][1] != "Ⅲ 시상" or ST.changes(learned):
+            _bad.append("뺀 장 경고 · 구성 바꿈 목록 — %r %r" % (_wd, _chd))
+        # ①-2 표 없는 꼴 넷 · 점 없는 번호 상자 · 자리표 ○○ 는 항목 기호가 아니다
+        _HEAD = ('<?xml version="1.0" encoding="UTF-8"?><hs:sec xmlns:hs="http://www.hancom.co.kr/hwpml/2011/section" '
+                 'xmlns:hp="http://www.hancom.co.kr/hwpml/2011/paragraph">')
+
+        def _doc(name, lines, pairs=None, autohead=False):
+            dst = os.path.join(_tmp, name)
+            zin, zout = zipfile.ZipFile(_att), zipfile.ZipFile(dst, "w")
+            for it in zin.infolist():
+                data = zin.read(it.filename)
+                if it.filename == "Contents/header.xml" and autohead:
+                    # 문단 모양 1·2 를 한글 개요 1·2단계로 — 「□ ○」를 글자로 치지 않고 문단 머리로 다는 문서
+                    x = data.decode("utf-8")
+                    for pid, lv in (("1", "0"), ("2", "1")):
+                        x = re.sub(r'(<hh:paraPr id="%s"[^>]*>(?:(?!</hh:paraPr>).)*?)<hh:heading type="NONE" idRef="0" level="0"/>' % pid,
+                                   r'\1<hh:heading type="OUTLINE" idRef="0" level="%s"/>' % lv, x, count=1, flags=re.S)
+                    data = x.encode("utf-8")
+                if it.filename == "Contents/section0.xml":
+                    if lines is not None:
+                        data = (_HEAD + "".join(('<hp:p paraPrIDRef="%s"><hp:run><hp:t>%s</hp:t></hp:run></hp:p>' % l)
+                                                if isinstance(l, tuple) else
+                                                "<hp:p><hp:run><hp:t>%s</hp:t></hp:run></hp:p>" % l for l in lines)
+                                + "</hs:sec>").encode("utf-8")
+                    else:
+                        x = data.decode("utf-8")
+                        for a_, b_ in pairs:
+                            x = x.replace(a_, b_)
+                        data = x.encode("utf-8")
+                zout.writestr(it, data)
+            zout.close()
+            zin.close()
+            return dst
+        _lay = (("□ ○ -", ["□ 추진 목적", "○ 역량 강화", "□ 추진 개요", "○ 기간: 12월", "- 세부", "□ 소요 예산", "○ 총 1,000천원"],
+                 "□", 3, "○"),
+                ("1. 가.", ["1. 개요", "가. 목적", "2. 운영 결과", "가. 참여", "3. 향후 계획"], "1.", 3, "가."),
+                ("Ⅰ. 1.", ["Ⅰ. 추진 개요", "1. 목적", "Ⅱ. 추진 결과", "1. 실적", "Ⅲ. 향후 계획"], "Ⅰ.", 3, "1."),
+                ("공문 가.", ["○○과에서는 「○○」을 운영하고자 합니다.", "가. 일시: 12월", "나. 장소: 101호", "다. 내용: 멘토링",
+                            "붙임  1. 운영 계획(안) 1부.", "2. 명단 1부.  끝."], "가.", 4, None))
+        for nm, lines, want_top, want_n, want_second in _lay:
+            m_ = ST.measure(_doc("lay.hwpx", lines))
+            t0 = [h for h in m_["heads"] if h["lv"] == 0]
+            t1 = [h for h in m_["heads"] if h["lv"] == 1]
+            if m_["top"] != want_top or len(t0) != want_n or (want_second and (not t1 or t1[0]["mark"] != want_second)) \
+                    or (want_second is None and t1):
+                _bad.append("꼴 「%s」 — 맨 위 %r · 장 %r · 둘째 %r" % (nm, m_["top"], [h["label"] for h in t0], [h["label"] for h in t1][:2]))
+        # 고정 문구 — 앞 결재본들에서 글자 그대로 되풀이된 줄만 · 날짜가 바뀐 줄 · 금액 줄 · 장 머리는 아니다
+        _f1 = _doc("fx1.hwpx", ["1. 관련: ○○과-1(2026. 1. 2.)", "2. 다음과 같이 운영하고자 합니다.",
+                                "  가. 교육명: 2026 창업 특강", "  나. 일시: 2026. 3. 4.(수)",
+                                "  다. 강의내용: 청년 창업가의 실제 창업 사례 특강", "  라. 소요예산: 금100,000원"])
+        _f2 = _doc("fx2.hwpx", ["1. 관련: ○○과-1(2026. 1. 2.)", "2. 다음과 같이 운영하고자 합니다.",
+                                "  가. 교육명: 2026 창업 특강", "  나. 일시: 2026. 4. 8.(수)",
+                                "  다. 강의내용: 청년 창업가의 실제 창업 사례 특강", "  라. 소요예산: 금100,000원"])
+        _fx = ST.fixed_lines(_f1, [_f2])
+        if not any("강의내용" in x for x in _fx) or any("일시" in x or "소요예산" in x for x in _fx) or ST.fixed_lines(_f1, []):
+            _bad.append("고정 문구 — %r" % _fx)
+        _bx = ST.measure(_doc("box.hwpx", None, [(">Ⅰ<", ">1<"), (">Ⅱ<", ">2<"), (">Ⅲ<", ">3<"), (">Ⅳ<", ">4<"), (">Ⅴ<", ">5<")]))
+        _b0 = [h["label"] for h in _bx["heads"] if h["lv"] == 0]
+        _b1 = [h["label"] for h in _bx["heads"] if h["lv"] == 1]
+        if _bx["top"] != "상자" or len(_b0) != 5 or not _b0[0].startswith("1 ") or not _b1 or not _b1[0].startswith("1."):
+            _bad.append("점 없는 번호 상자(「1 │ 개요」) — 맨 위 %r · 장 %r · 둘째 %r" % (_bx["top"], _b0, _b1[:2]))
+        _ah = ST.measure(_doc("auto.hwpx", [("1", "추진 배경"), ("2", "역량 강화가 필요하다"), ("1", "추진 계획"),
+                                            ("2", "12월에 운영한다"), ("2", "멘토 2명"), ("1", "소요 예산")], autohead=True))
+        _a0 = [h["label"] for h in _ah["heads"] if h["lv"] == 0]
+        if _ah["top"] != "자동" or len(_a0) != 3 or not _a0[0].endswith("추진 배경"):
+            _bad.append("한글 자동 머리(개요 1·2단계) — 맨 위 %r · 장 %r" % (_ah["top"], _a0))
+        # 본문을 통째로 담은 틀 표(2행 1열) — 표가 아니라 본문으로 읽는다(공개 공고문 꼴)
+        _cell = lambda ls: ("<hp:tc><hp:subList>" + "".join("<hp:p><hp:run><hp:t>%s</hp:t></hp:run></hp:p>" % x for x in ls)
+                            + "</hp:subList></hp:tc>")
+        _frame_xml = ('<hp:p><hp:run><hp:tbl rowCnt="2" colCnt="1"><hp:tr>%s</hp:tr><hp:tr>%s</hp:tr></hp:tbl></hp:run></hp:p>'
+                      % (_cell(["&lt; 모집 개요 &gt;", "◇ 모집대상 : 관심 있는 국민", "◇ 모집인원 : 50명", "◇ 모집기간 : 6월"]),
+                         _cell(["&lt; 활동 개요 &gt;", "◇ 주요활동 : 의견 수렴", "◇ 활동기간 : 1년", "◇ 활동지원 : 위촉장"])))
+        _fd = os.path.join(_tmp, "frame.hwpx")
+        _zi, _zo = zipfile.ZipFile(_att), zipfile.ZipFile(_fd, "w")
+        for _it in _zi.infolist():
+            _data = _zi.read(_it.filename)
+            if _it.filename == "Contents/section0.xml":
+                _data = (_HEAD + "<hp:p><hp:run><hp:t>○○ 모집 공고</hp:t></hp:run></hp:p>" + _frame_xml + "</hs:sec>").encode("utf-8")
+            _zo.writestr(_it, _data)
+        _zo.close()
+        _zi.close()
+        _fr = ST.measure(_fd)
+        _f0 = [h["label"] for h in _fr["heads"] if h["lv"] == 0]
+        _f1 = [h["label"] for h in _fr["heads"] if h["lv"] == 1]
+        if _fr["top"] != "<>" or len(_f0) != 2 or len(_f1) != 6 or _fr["tables"] != 0 or _fr["chars"] < 60:
+            _bad.append("틀 표 안 본문 — 맨 위 %r · 장 %r · 둘째 %d · 표 %d · 서술 %d"
+                        % (_fr["top"], _f0, len(_f1), _fr["tables"], _fr["chars"]))
+        # 하위 결재 — 0순위 상위 결재(종류가 다르다)는 구성의 본보기에서 빼고, 변경 결재의 원 결재는 본보기로 둔다
+        _row = lambda r, k, t: {"rank": r, "kind": k, "task": t, "path": t + "/" + k + ".hwpx", "foreign": None}
+        _c = {"rows": [_row(0, "공문", "/w/1. 계획"), _row(0, "붙임", "/w/1. 계획"), _row(1, "공문", "/w/2-1. 결과보고"),
+                       _row(1, "붙임", "/w/2-1. 결과보고")], "upper": ["/w/1. 계획"], "me": {"types": {"결과보고"}}}
+        _g, _at2, _pe = ST.pick_models(_c)
+        if not _g or "결과보고" not in _g["task"]:
+            _bad.append("하위 결재의 본보기로 상위 결재(종류가 다름)를 골랐다 — %s" % (_g or {}).get("task"))
+        _c["me"] = {"types": {"변경"}}
+        _g, _at2, _pe = ST.pick_models(_c)
+        if not _g or "계획" not in _g["task"]:
+            _bad.append("변경 결재인데 원 결재를 본보기에서 뺐다")
+        # 끝내기 전 점검(Stop 훅) — 검사 안 함 → 막음 · 검사 뒤 → 통과 · 검사 뒤에 바뀜 → 막음 · 작업 폴더 밖 → 조용
+        import stophook as SH
+        import time as _time
+        _R = os.path.join(_tmp, "작업")
+        _T = os.path.join(_R, "○○사업", "1. 운영 계획(안)[○○사업 미결재]")
+        os.makedirs(os.path.join(_T, baton.WORK))
+        io.open(os.path.join(_R, "_설정.md"), "w", encoding="utf-8").write("## 1. 기관\n\n| 항목 | 값 |\n|---|---|\n| 기관명 | ○○기관 |\n")
+        _out = os.path.join(_T, "공문 운영 계획(안).hwpx")
+        shutil.copy(_gm, _out)
+        _h1 = SH.check(_T)
+        _ck = baton.path(_T, "3-검사.txt")
+        io.open(_ck, "w", encoding="utf-8").write("(검사)\n")
+        os.utime(_out, (_time.time() - 60, _time.time() - 60))
+        _h2 = SH.check(_T)
+        os.utime(_out, None)
+        os.utime(_ck, (_time.time() - 60, _time.time() - 60))
+        _h3 = SH.check(_T)
+        _h4 = SH.check(os.path.join(_tmp, "밖"))
+        os.utime(_out, (_time.time() - 5 * 3600, _time.time() - 5 * 3600))
+        _h5 = SH.check(_T)
+        if not (_h1 and "안 돌렸다" in _h1[0][1] and not _h2 and _h3 and "바뀌었다" in _h3[0][1] and not _h4 and not _h5):
+            _bad.append("끝내기 전 점검 — 검사 안 함 %r · 검사 뒤 %r · 바뀜 %r · 밖 %r · 오래된 것 %r" % (_h1, _h2, _h3, _h4, _h5))
+        # ⑤ⓐ 원고 검사를 지금 원고로 돌렸나 — 없음 · 됨 · 원고를 고친 뒤 → 옛 원고 · 다시 돌림 → 됨
+        _va = [verify_a_state(_T)]
+        baton.write(_T, "1-원고.md", "# 원고\n")
+        _va.append(verify_a_state(_T))
+        baton.write(_T, "5-대조.md", "# 대조\n")
+        _va.append(verify_a_state(_T))
+        baton.write(_T, "1-원고.md", "# 원고\n고침\n")
+        _va.append(verify_a_state(_T))
+        baton.write(_T, "5-대조.md", "# 대조\n")
+        _va.append(verify_a_state(_T))
+        if _va != ["없음", "없음", "됨", "옛 원고", "됨"]:
+            _bad.append("⑤ⓐ 원고 검사 상태 — %r" % _va)
+        if ST.level_of("○○과에서는")[0] is not None or ST.level_of("□□사업")[0] is not None:
+            _bad.append("자리표 ○○ · □□ 를 항목 기호로 읽었다")
+        if not ST.size_warn("## A. 공문\n" + "가나다라마바사아자차 " * 40 + "\n", sm):
+            _bad.append("원고 공문 절이 기준본보다 두 배 넘게 긴데 ⚠ 가 없다")
+        # ③ 검사 ⓛ — 짧은 기준본 · 같은 양 · 1.7배(⚠) · 4배(❌)
+        def _mk(dst, fill):
+            zin, zout = zipfile.ZipFile(_att), zipfile.ZipFile(dst, "w")
+            for it in zin.infolist():
+                data = zin.read(it.filename)
+                if it.filename == "Contents/section0.xml":
+                    data = data.decode("utf-8").replace("○○○", fill).encode("utf-8")
+                zout.writestr(it, data)
+            zout.close()
+            zin.close()
+        ref = os.path.join(_tmp, "ref.hwpx")
+        _mk(ref, "멘토링 1회 운영")
+        # 공문은 더 엄격하다 — 같은 1.5배라도 공문이면 막는다
+        _o = os.path.join(_tmp, "g.hwpx")
+        _mk(_o, "멘토링을 두 차례 나누어 운영하고 정리")          # 1.9배 · +144자 — 공문은 막고 붙임은 안 막는다
+        if not ST.compare(_o, ref, gongmun=True)[1] or ST.compare(_o, ref, gongmun=False)[1]:
+            _bad.append("검사 ⓛ — 공문(1.4배·+120자)과 붙임(1.5배·+200자)의 선이 다르지 않다")
+        for name, fill, want_block, want_warn in (
+                ("같은 양", "멘토링 2회 운영", False, False),
+                ("1.7배", "멘토링을 두 차례 나누어 운영한다", False, True),
+                ("4배", "참여 기업의 성장 단계에 맞춘 1:1 멘토링을 두 차례에 걸쳐 체계적으로 운영하여 실질적인 역량 강화를 도모함", True, True)):
+            o = os.path.join(_tmp, "o.hwpx")
+            _mk(o, fill)
+            lines, blk = ST.compare(o, ref)
+            warned = any(l.startswith("ⓛ ⚠") for l in lines)
+            if blk != want_block or (warned or blk) != want_warn:
+                _bad.append("검사 ⓛ 「%s」 — 막음 %s · 경고 %s" % (name, blk, warned))
+            txt = "\n".join(lines) + "\nⓛ 분량 — 복제원보다 1.5배 넘게 긴 산출물 %d개\n" % (1 if blk else 0)
+            okj, bj, wj = judge_3_검사("⑨ 겹침위험 0 · 압축 0\n" + txt)
+            if any(x.startswith("ⓛ") for x in bj) != want_block:
+                _bad.append("게이트 ③ 가 ⓛ 「%s」를 %s" % (name, "안 막는다" if want_block else "막는다"))
+            if want_warn and not want_block and not any(x.startswith("ⓛ ⚠") for x in wj):
+                _bad.append("게이트 ③ 가 ⓛ ⚠ 「%s」를 안 보인다" % name)
+    except Exception as e:                          # noqa: BLE001
+        _bad.append("시험을 못 돌렸다 — %s: %s" % (type(e).__name__, e))
+    finally:
+        shutil.rmtree(_tmp, True)
+    (fail if _bad else ok).append(
+        "3.1 — 기준본 읽기(한 줄 상자 장 머리 · 붙임 목록은 장이 아니다 · 장 머리에 사실이 묻지 않는다) · 원고 「기준본에서 읽은 것」·"
+        "「구성 대조」 판정 10가지 · 뺀 장 ⚠ · 표 없는 꼴 넷 · 점 없는 번호 상자 · 한글 자동 머리 · 틀 표 안 본문(〈괄호 제목〉·◇) · 자리표 ○○ · 고정 문구 · 상위 결재는 본보기가 아니다 · 끝내기 전 점검(Stop 훅) · ⑤ⓐ 원고 검사를 지금 원고로 돌렸나 · 원고 분량 ⚠ · 검사 ⓛ 분량(같음·⚠·❌ · 공문은 더 엄격)과 게이트 ③"
+        + (" — " + " · ".join(_bad) if _bad else ""))
 
 
 def _selftest_301(ok, fail, warn):
