@@ -24,7 +24,7 @@ HP = "http://www.hancom.co.kr/hwpml/2011/paragraph"
 NS = {"hp": HP}
 SPECIAL = {"fwSpace": "　", "nbSpace": " ", "tab": "\t", "lineBreak": "\n"}
 NAME = "1-기준본.md"                       # 작업 파일 — 배턴(ORDER)이 아니다. 대시보드 단계를 바꾸지 않는다
-VER = "3.1"
+VER = "3.2"
 
 # 항목 기호 — 앞이 윗 단계다. 맨 위 단계는 앞 넷 중 문서에 나오는 가장 높은 것으로 잡는다
 LEVELS = (
@@ -306,6 +306,16 @@ VERDICTS = {"같음": "같음", "그대로": "같음", "동일": "같음",
 KEYS_RE = re.compile(r"<!--\s*구성 대조 칸\s*:\s*(.*?)-->", re.S)
 SIZE_RE = re.compile(r"<!--\s*분량\s*:\s*(.*?)-->", re.S)
 NONE_RE = re.compile(r"<!--\s*기준본 없음")
+STD_RE = re.compile(r"<!--\s*표준 구성 칸\s*:\s*필수=(.*?)\s*;\s*선택=(.*?)-->", re.S)
+
+
+def study_std(sm):
+    """`1-기준본.md` → (표준 구성 필수 칸, 선택 칸) — ②③단계 종류만. 없으면 (set(), set())."""
+    m = STD_RE.search(sm or "")
+    if not m:
+        return set(), set()
+    sp = lambda x: {k.strip() for k in x.split(" | ") if k.strip()}  # noqa: E731
+    return sp(m.group(1)), sp(m.group(2))
 
 
 def study_keys(sm):
@@ -403,6 +413,15 @@ def judge(md, sm):
     # ★ 뺀 장은 하나하나 알린다 — 실제 세션 시험: 「기대 효과」를 「자료에 근거가 없다」며 빼고 확인 없이 지었다.
     #   취지·목적·기대 효과 같은 장은 자료가 아니라 사업의 목적에서 나온다. 빼는 것은 사용자의 방식을 바꾸는 일이다
     dropped = [(n, w) for v, n, w in changes(md) if v == "뺌"]
+    # ★ 3.2 — 유형 표준 구성의 **선택 장**은 빼도 알리지 않는다. 필수 장은 「사용자의 결재본」이 아니라 「표준 구성의 필수 장」이다
+    req, opt = study_std(sm)
+    if req or opt:
+        _std_req = [(n, w) for n, w in dropped if key(n) in {key(k) for k in req}]
+        dropped = [(n, w) for n, w in dropped if key(n) not in {key(k) for k in req | opt}]
+        if _std_req:
+            warn.append("유형 표준 구성의 **필수 장** %d개를 뺐다 — %s (사유: %s) — 이 종류 문서에 흔히 있는 장이다. 자료가 없으면 수치·날짜만 "
+                        "비우고 장은 둔다. 빼려면 원고와 함께 사용자에게 묻는다 (① §0-3)"
+                        % (len(_std_req), " · ".join("「%s」" % n[:24] for n, _ in _std_req[:3]), _std_req[0][1][:40] or "—"))
     if dropped:
         warn.append("기준본 장 %d개를 뺐다 — %s (사유: %s) — 사용자의 결재본에 있던 장이다. 자료가 없어서라면 빼지 말고 "
                     "기준본의 쓰는 방식으로 쓴다(목적·기대 효과는 사업 목적에서 나온다 · 수치·날짜만 비운다). "
@@ -428,7 +447,7 @@ def changes(md):
 def wonko_size(md):
     """원고의 공문 절 · 나머지 산출물 절 서술 글자 → {"공문": n, "붙임": n}. 표 줄·제목 줄·자리표는 뺀다."""
     out = {"공문": 0, "붙임": 0}
-    skip = ("읽는 사람", "산출물 매핑", "빈칸", "확인 필요", "구성 대조", "기준본에서 읽은 것", "조사")
+    skip = ("읽는 사람", "산출물 매핑", "빈칸", "확인 필요", "구성 대조", "기준본에서 읽은 것", "조사", "요지 판단")
     for m in re.finditer(r"^##\s*([^\n]*)$(.*?)(?=^##\s|\Z)", md or "", re.S | re.M):
         head, body = m.group(1), m.group(2)
         if any(s in head for s in skip):
@@ -441,6 +460,203 @@ def wonko_size(md):
             s = re.sub(r"^[-*]\s+", "", s).replace("**", "")
             out[kind] += _n(s)
     return out
+
+
+# ── 3.2 공문 요지 점검 — 판단 거리를 찾아 보인다(막지 않는다) ─────────────────────────────────
+#   ★ 왜 — 「공문이 장황하다 · 관련을 너무 많이 잡는다」(현장 사용 보고). 기준본 대비 분량(size_warn · ⓛ)만으로는
+#     기준본 자체가 길면 그만큼 길어도 통과했다.
+#   ★★ 그러나 **기계식으로 줄이게 하면 안 된다** — 결재자가 판단에 쓰는 내용이 빠질 수 있다(사용자 지적). 그래서 이 점검은
+#     막지 않고 **판단할 자리**를 찾아 보인다: 길다는 신호(관련 건수 · 조항 나열 · 긴 도입 · 두 줄 항목 · 해설 · 분량)와
+#     **빠졌다는 신호**(붙임에 있는 소요예산·일시가 공문에 없다 · 소요예산에 표가 없다)를 함께 본다. 걸린 자리는 원고
+#     「요지 판단」 표에 남김·붙임으로·뺌과 사유를 적고 사용자에게 보인다. 「붙임으로」 옮긴 것은 붙임 절에 있는지 대조한다.
+#   선은 사용자 기관의 결재본 두 건에서 쟀다 — 요지가 바로 잡히는 결과보고(관련 1 · 도입 49폭 · 항목 최대 36폭 · 211자)와
+#   장황하다고 지적받은 계획(안)(관련 6 · 도입 123폭 · 항목 최대 92폭 · 408자). 폭은 전각 1 · 반각 0.5 — 공문 한 줄이 47폭 안팎.
+BRIEF_REL = 4                              # 「1. 관련」 이만큼부터 건마다 판단
+BRIEF_LEAD_EM = 75                         # 도입 문장(「2. …합니다.」) 폭 — 두 줄을 넘기면
+BRIEF_ITEM_EM = 47                         # 개요 항목(가.~) 한 줄 폭
+BRIEF_ITEMS_MAX = 7                        # 개요 항목 수(가.~사.)
+BRIEF_BODY_MAX = 350                       # 「2.」 이하 서술(빈칸 뺀 글자) — 표는 세지 않는다
+BRIEF_ARTICLES = 3                         # 관련 한 줄의 조항 수(제N조) — 셋부터는 세부 근거일 수 있다
+_BRIEF_EXPLAIN = re.compile(r"로\s*하며|하되|관련\s*[가-하]\s*[목호]|에\s*반영|확정하여|하는\s*경우|경우에는")
+_META = ("읽는 사람", "산출물 매핑", "빈칸", "확인 필요", "구성 대조", "기준본에서 읽은 것", "조사", "요지 판단")
+_BUDGET = re.compile(r"소요\s*예산|집행\s*(금액|예산|내역)|예산\s*(내역|편성)|사업비\s*(내역|편성)")
+_MONEY = re.compile(r"금?\s*\d{1,3}(,\d{3})+\s*원|\d{4,}\s*원")
+_DATE = re.compile(r"20\d\d\.\s*\d{1,2}\.\s*\d{1,2}\.")
+
+
+def _em(s):
+    return sum(0.5 if (ord(ch) < 0x1100 or ch == " ") else 1.0 for ch in s or "")
+
+
+def _md_sections(md):
+    """원고 → [(절 머리, 본문)] — `## ` 단위."""
+    return [(m.group(1), m.group(2)) for m in re.finditer(r"^##\s*([^\n]*)$(.*?)(?=^##\s|\Z)", md or "", re.S | re.M)]
+
+
+def _text_lines(body):
+    out = []
+    for ln in (body or "").splitlines():
+        s = ln.strip()
+        if not s or s.startswith(("#", ">", "<!--", "```")):
+            continue
+        out.append(re.sub(r"^[-*]\s+", "", s).replace("**", "").strip())
+    return out
+
+
+def _gongmun_lines(md):
+    """원고의 공문 절 줄들 — 표 줄도 남긴다(「|」 로 시작). 앞 기호 `- `·`**` 를 벗긴다."""
+    for head, body in _md_sections(md):
+        if "공문" in head and not any(s in head for s in _META):
+            return _text_lines(body)
+    return None
+
+
+def _attach_text(md):
+    return "\n".join(body for head, body in _md_sections(md)
+                     if "공문" not in head and not any(s in head for s in _META))
+
+
+def _budget_table_gaps(lines):
+    """소요예산 줄 뒤에 표가 없는 자리 → [그 줄]. 다음 같은 깊이 항목·장 머리 전까지 「|」 줄이 없으면 빠진 것이다.
+    「소요예산: 없음」처럼 돈이 없는 줄은 뺀다."""
+    gaps = []
+    for i, s in enumerate(lines):
+        if s.startswith("|") or not _BUDGET.search(s) or re.search(r"없음|해당\s*없", s):
+            continue
+        lv = level_of(s)[1]
+        has = False
+        for nx in lines[i + 1:]:
+            if nx.startswith("|"):
+                has = True
+                break
+            nlv = level_of(nx)[1]
+            if nlv and (nlv == lv or nlv in ("Ⅰ.", "1.") and lv not in ("Ⅰ.",)) and not _BUDGET.search(nx):
+                break
+            if re.match(r"^붙\s*임", nx):
+                break
+        if not has:
+            gaps.append(s)
+    return gaps
+
+
+def _judged(md):
+    """원고 「요지 판단」 표 → [(자리, 판단, 사유)] — 판단은 남김 · 붙임으로 · 뺌."""
+    for head, body in _md_sections(md):
+        if "요지 판단" not in head:
+            continue
+        rows = []
+        for ln in body.splitlines():
+            c = [x.strip() for x in ln.strip().strip("|").split("|")] if ln.strip().startswith("|") else []
+            if len(c) >= 2 and not re.match(r"^:?-{2,}", c[0]) and c[0] not in ("자리", "항목"):
+                rows.append((c[0], re.sub(r"\s", "", c[1]), c[2] if len(c) > 2 else ""))
+        return rows
+    return None
+
+
+def gongmun_brief(md):
+    """원고 공문 절의 요지 점검 → (막을 것, 알릴 것). **막을 것은 늘 비어 있다** — 판단 거리만 찾는다(3.2).
+
+    알릴 것: 판단할 자리(길다는 신호) · 빠진 요지(붙임에 있는데 공문에 없다) · 소요예산에 표가 없다 ·
+    「요지 판단」 표가 없거나, 붙임으로 옮긴다 한 것이 붙임에 없거나, 아예 뺀 것."""
+    L = _gongmun_lines(md)
+    if not L:
+        return [], []
+    warn, spots = [], []
+    rel, lead, items, body = [], "", [], 0
+    state = None
+    for s in L:
+        if s.startswith("|"):
+            continue
+        if re.match(r"^제\s*목\s*[:：]", s) or re.match(r"^붙\s*임(?=[\s　:：]|$)", s):
+            state = "붙임" if s.startswith("붙") else state
+            continue
+        m1 = re.match(r"^1\.\s*관련\s*[:：]?\s*(.*)$", s)
+        if m1:
+            state = "관련"
+            if m1.group(1).strip():
+                rel.append(m1.group(1).strip())
+            continue
+        m2 = re.match(r"^([2-9])\.\s*(.*)$", s)
+        if m2:
+            state = "본문"
+            body += _n(m2.group(2))
+            if m2.group(1) == "2":
+                lead = m2.group(2).strip()
+            continue
+        mi = re.match(r"^([가-하])\.\s*(.*)$", s)
+        if state == "관련" and mi:
+            rel.append(mi.group(2).strip())
+        elif state == "본문":
+            body += _n(s)
+            if mi:
+                items.append(s)
+            elif not items and lead and not re.match(r"^(\d+\)|[①-⑳]|※)", s):
+                lead += " " + s                     # 도입 문장이 원고에서 두 줄로 쓰였다
+    # ── 길다는 신호 — 줄이라는 뜻이 아니다. 자리마다 결재자에게 필요한지 판단한다
+    if len(rel) >= BRIEF_REL:
+        spots.append("「1. 관련」 %d건 — 건마다 이 결재를 낳은 문서인가(이 일을 하라고 정한 조항·요청 · 직접 상위 결재)" % len(rel))
+    for r in rel:
+        k = len(re.findall(r"제\s*\d+\s*조", r))
+        if k >= BRIEF_ARTICLES:
+            spots.append("관련 「%s」 조항 %d개 — 이 결재의 근거 조항인가, 안건별 근거(붙임 근거 칸)인가" % (r[:24], k))
+    if lead:
+        core = re.sub(r"^위\s*(호|와)\s*관련하여\s*,?\s*", "", lead)
+        if _em(lead) > BRIEF_LEAD_EM:
+            spots.append("도입 문장 %.0f폭(두 줄 넘음) — 문장 안에 늘어놓은 목적·안건이 아래 항목·제목과 겹치는가" % _em(lead))
+        elif core.count(",") >= 2:
+            spots.append("도입 문장에 쉼표 %d개 — 늘어놓은 것이 아래 항목과 겹치는가" % core.count(","))
+    for x in items:
+        lab = re.split(r"[:：]", x, 1)[0][:12]
+        if _em(x) > BRIEF_ITEM_EM:
+            spots.append("「%s」 %.0f폭(한 줄 넘음) — 결재자가 볼 값인가, 붙임에 둘 설명·조건인가" % (lab, _em(x)))
+        mm = _BRIEF_EXPLAIN.search(x)
+        if mm:
+            spots.append("「%s」 「%s」 — 해설·상호참조가 결재에 필요한가" % (lab, mm.group(0)))
+    if len(items) > BRIEF_ITEMS_MAX:
+        spots.append("개요 항목 %d개 — 붙임에 있는 상세를 다시 풀었는가" % len(items))
+    if body > BRIEF_BODY_MAX:
+        spots.append("「2.」 이하 서술 %d자(요지가 바로 잡히는 공문은 300자 안쪽이었다)" % body)
+    # ── 빠졌다는 신호 — 결재자가 공문에서 봐야 할 요지
+    att = _attach_text(md)
+    gm = "\n".join(L)
+    miss = []
+    if _MONEY.search(att) and not _MONEY.search(gm) and not re.search(r"소요\s*예산\s*[:：]?\s*없음", gm):
+        miss.append("소요예산(금액)")
+    if _DATE.search(att) and not _DATE.search(re.sub(r"^1\.\s*관련.*?(?=^2\.)", "", gm, flags=re.S | re.M)):
+        miss.append("일시")
+    if miss:
+        warn.append("공문에 빠진 요지 — %s: 붙임에는 있는데 공문 본문에 없다. 결재자는 공문에서 무엇·언제·얼마를 본다 (① §4-0)"
+                    % " · ".join(miss))
+    for where, lines in (("공문", L), ("붙임", _text_lines(att))):
+        for g in _budget_table_gaps(lines)[:1]:
+            warn.append("%s 「%s」 아래 예산표가 없다 — 비목·산출 내역·금액·합계를 표로(기관 결재본은 소요예산 아래 늘 표다 · ① §5-3)"
+                        % (where, g[:30]))
+    # ── 판단 기록
+    J = _judged(md)
+    if spots:
+        if J is None:
+            warn.append("요지 판단할 자리 %d곳 — 원고 「## 요지 판단」 표(자리 | 남김·붙임으로·뺌 | 사유)에 적고 사용자에게 보인다. "
+                        "줄이라는 뜻이 아니다 — 결재자가 판단에 쓰면 남긴다 (① §4-0): %s"
+                        % (len(spots), " · ".join(spots[:6]) + (" …" if len(spots) > 6 else "")))
+        else:
+            warn.append("요지 판단할 자리 %d곳 · 「요지 판단」 표 %d행 — 표와 함께 사용자에게 보인다: %s"
+                        % (len(spots), len(J), " · ".join(spots[:4]) + (" …" if len(spots) > 4 else "")))
+    if J:
+        atn = re.sub(r"\s", "", att)
+        lost = []
+        for where, how, why in J:
+            if how.startswith("붙임"):
+                toks = [w for w in re.findall(r"[가-힣A-Za-z0-9]{2,}", re.sub(r"^(관련\s*)?[가-하]\.\s*", "", where))
+                        if w not in ("관련", "항목", "붙임", "내용")]
+                if toks and sum(1 for w in toks if w in atn) < max(1, (len(toks) + 1) // 2):
+                    lost.append(where[:24])
+        if lost:
+            warn.append("「붙임으로」 옮긴다 한 것이 붙임 절에 안 보인다 — %s · 옮기지 않고 지운 것이면 내용이 빠진다"
+                        % " · ".join(lost[:4]))
+        cut = [w[:24] for w, h, _y in J if h.startswith("뺌")]
+        if cut:
+            warn.append("공문·붙임 어디에도 두지 않고 뺀 것 %d건 — %s · 사용자에게 확인받는다" % (len(cut), " · ".join(cut[:4])))
+    return [], warn
 
 
 def size_warn(md, sm, over=1.3):
@@ -462,6 +678,7 @@ AVG_RATIO, AVG_DIFF = 1.3, 15
 G_BLOCK_RATIO, G_BLOCK_DIFF = 1.4, 120
 G_WARN_RATIO, G_WARN_DIFF = 1.15, 60
 GONGMUN_SOFT_MAX = 600            # 기준본이 없을 때(기본 골격) 공문 서술의 알림 선 — 막지 않는다
+ATTACH_SOFT_MAX = 2000            # 3.2 — 기준본 없이 짓는 붙임의 서술 알림 선(⚠). 사용자 결재본 붙임 서술 665~2,364자 실측
 
 
 def limits(gongmun=False):
@@ -498,6 +715,109 @@ def compare(out_path, ref_path, gongmun=False):
     for n, t in longs:
         lines.append("ⓛ   긴 문단 %d자 (복제원 가장 긴 문단 %d자) — 「%s」" % (n, b["longest"], re.sub(r"\s+", " ", t)[:50]))
     return lines, block
+
+
+# ── 3.2 유형 표준 구성 — 같은 종류 결재본이 없을 때(②③단계) 구성의 원천 ───────────────────────
+#   (장, 필수인가) — 장 이름 뒤 괄호는 그 장에 쓸 항목의 길잡이다. 구성 대조 칸은 괄호 앞까지.
+#   공공기관 내부결재의 흔한 짜임만 둔다 — 늘리는 쪽이 아니라 **이만큼이면 된다**는 선이다(장황 방지).
+#   공문은 「1. 관련」(이 결재를 낳은 문서 1~3건) · 「2.」 한 문장 · 한 줄 항목 몇 개가 전부다 — 상세는 붙임 (3.2 · gongmun_brief).
+OUTLINES = {
+    "계획": {"공문": [("1. 관련", True), ("2. 시행 문장 한 줄과 개요(한 줄씩 — 가. 사업명 · 나. 일시 · 다. 장소 · 라. 대상 · 마. 소요 예산)", True)],
+             "붙임": [("Ⅰ. 개요(목적 · 일시 · 장소 · 대상)", True), ("Ⅱ. 세부 운영 내용", True), ("Ⅲ. 소요 예산", True),
+                    ("Ⅳ. 향후 일정", False)]},
+    "결과보고": {"공문": [("1. 관련", True), ("2. 결과 보고 문장 한 줄과 개요(한 줄씩 — 가. 일시 · 나. 장소 · 다. 참여 · 라. 집행액)", True)],
+             "붙임": [("Ⅰ. 개요", True), ("Ⅱ. 추진 결과(실적)", True), ("Ⅲ. 예산 집행", True), ("Ⅳ. 성과와 개선점", False)]},
+    "변경": {"공문": [("1. 관련(원 결재)", True), ("2. 변경 문장과 변경 내용(가. 사유 · 나. 변경 전·후)", True)],
+             "붙임": [("Ⅰ. 변경 개요(사유)", True), ("Ⅱ. 변경 내용(전·후 대비)", True), ("Ⅲ. 예산 변경", False)]},
+    "협조 요청": {"공문": [("1. 관련", True), ("2. 요청 문장과 요청 내용(가. 내용 · 나. 기한 · 다. 담당)", True)],
+              "붙임": [("Ⅰ. 요청 개요", True), ("Ⅱ. 세부 내용", True)]},
+    "지급": {"공문": [("1. 관련", True), ("2. 지급 문장과 지급 내용(가. 대상 · 나. 금액 · 다. 근거)", True)],
+             "붙임": [("지급 명세(표)", True), ("산출 근거", False)]},
+    "사전 승인": {"공문": [("1. 관련", True), ("2. 승인 요청 문장과 내용(가. 항목 · 나. 금액 · 다. 사유)", True)],
+              "붙임": [("Ⅰ. 개요", True), ("Ⅱ. 승인 요청 내용", True)]},
+    "제출": {"공문": [("1. 관련", True), ("2. 제출 문장과 제출 내용", True)],
+             "붙임": [("제출 서류", True)]},
+    "계약": {"공문": [("1. 관련", True), ("2. 계약 문장과 개요(가. 계약명 · 나. 기간 · 다. 금액 · 라. 상대)", True)],
+             "붙임": [("Ⅰ. 과업 개요", True), ("Ⅱ. 과업 내용", True), ("Ⅲ. 계약 조건", False)]},
+    "채용": {"공문": [("1. 관련", True), ("2. 채용 문장과 개요(가. 분야 · 나. 인원 · 다. 일정)", True)],
+             "붙임": [("Ⅰ. 채용 개요", True), ("Ⅱ. 전형 일정", True), ("Ⅲ. 자격 요건", False)]},
+    "기타": {"공문": [("1. 관련", True), ("2. 요지 한 문장과 개요", True)],
+             "붙임": [("Ⅰ. 개요", True), ("Ⅱ. 세부 내용", True)]},
+}
+OUTLINE_ORDER = ("변경", "결과보고", "지급", "계약", "채용", "사전 승인", "협조 요청", "제출", "계획", "기타")
+
+
+def outline_for(types):
+    """과업 유형들 → (유형, {공문: [(장, 필수)…], 붙임: […]}) — 여럿이면 더 좁은 것(변경 > 결과보고 > … > 계획)."""
+    for t in OUTLINE_ORDER:
+        if t in (types or ()):
+            return t, OUTLINES[t]
+    return "기타", OUTLINES["기타"]
+
+
+def outline_key(kind, label):
+    return "%s · %s" % (kind, re.split(r"\s*[(（]", label, 1)[0].strip())
+
+
+def compose_plan(c, style, tr, out=print):
+    """②③단계 종류의 구성·분량·서식 원천 → {"lines": [...], "keys": [...], "size": {종류: 글자}}."""
+    import filing
+    me = c["me"]
+    typ, ol = outline_for(me.get("types"))
+    L, keys, size = [], [], {}
+    std_req, std_opt = [], []
+    for kind in ("공문", "붙임"):
+        if tr.get(kind) == 1:
+            continue
+        L += ["## %s — %s단계 서식 입히기 (같은 종류 결재본이 없다)" % (kind, filing.TIER_MARK[tr[kind]]), ""]
+        if tr[kind] == 2:
+            xs = style.get(kind) or []
+            src = xs[0] if xs else None
+            L += ["**서식원** — `%s` (기관의 다른 종류 결재본)" % (src["rel"] if src else "?"),
+                  "- 서식 지문: %s" % ((src or {}).get("fp") or "?"),
+                  "- 빌려 오는 것은 **겉모습**(쪽·글꼴·단계마다의 문단 모양과 들여쓰기·장 머리 상자·표 모양)뿐이다. 서식원의 글·장 구성·사실은 쓰지 않는다.",
+                  "- 원고의 항목 기호는 **편람 위계** — 장 머리(Ⅰ.) 아래 1. → 가. → 1) → 가) → (1) → (가) (시행규칙 제2조). 서식원이 □ ○ - 로 썼어도 기호는 원고 것이고, "
+                  "엔진은 깊이마다 서식원 단계의 모양만 입힌다(둘째 줄은 내용 첫 글자에 맞춘다). 기관 결재본이 □ ○ 를 쓰는 종류면 그 꼴로.",
+                  "- BUILDS: `dict(source=\"%s\", output=\"…\", compose=\"<원고 절 머리>\")` (④ §2.1)" % ((src or {}).get("rel") or "<서식원>"),
+                  ""]
+            vals = []
+            for x in xs[:6]:
+                try:
+                    vals.append(measure(x["path"])["chars"])
+                except Exception:                # noqa: BLE001
+                    pass
+            vals = [v for v in vals if v >= 40]
+            if vals:
+                size[kind] = _median(vals)
+                L += ["- **분량 기준** — 기관 %s %d건의 서술 %s~%s자 · 가운데 **%s자**. 같은 종류가 아니라 어림이다 — 이보다 크게 늘리지 않는다."
+                      % (kind, len(vals), format(min(vals), ","), format(max(vals), ","), format(size[kind], ",")), ""]
+            else:                                # ★ 기관 문서가 너무 짧거나 못 읽었다 — 기본 선으로(비워 두면 ⓛ 가 잴 잣대가 없다 · 실제 세션)
+                size[kind] = GONGMUN_SOFT_MAX if kind == "공문" else ATTACH_SOFT_MAX
+                L += ["- **분량 기준** — 기관 %s 서술을 잴 수 없어(짧거나 못 읽음) 기본 선 %s자 안팎으로 둔다."
+                      % (kind, format(size[kind], ",")), ""]
+            try:                                 # 기관이 장 이름을 어떻게 쓰나 — 같은 말투로(구성은 아래 표준 구성)
+                m = measure(src["path"]) if src else None
+                tops_ = [h["label"] for h in (m or {}).get("heads", []) if h["lv"] == 0][:8]
+                if tops_:
+                    L += ["- 서식원의 장 이름(말투 참고 — 구성은 따르지 않는다): %s" % " → ".join(tops_), ""]
+            except Exception:                    # noqa: BLE001
+                pass
+        else:
+            sk = filing.skeleton_dirs().get(kind)
+            L += ["**서식원** — 기본 골격 `%s` (기관 결재본이 없다)" % (sk or "없음"),
+                  "- 원고는 골격의 기호로 쓴다 — 붙임 「Ⅰ.(장 머리 상자) · 1. · 가. · ※」, 공문 「1. · 2. · 가. · 1)」.",
+                  "- 받아 둔 결재본이 있으면 `bring` 으로 기결재 과업으로 들인다 — 그러면 ①·②단계가 된다(setup ③).", ""]
+            size[kind] = GONGMUN_SOFT_MAX if kind == "공문" else ATTACH_SOFT_MAX
+            L += ["- **분량 기준** — %s 서술 %s자 안팎(기준본 없이 거는 선)." % (kind, format(size[kind], ",")), ""]
+        L += ["**구성 — 유형 표준 구성(「%s」)** · 필수 장은 쓰고, 선택 장은 자료에 있을 때만:" % typ, ""]
+        for lab, req in ol[kind]:
+            L.append("- %s %s" % (lab, "" if req else "— 선택"))
+            keys.append(outline_key(kind, lab))
+            (std_req if req else std_opt).append(outline_key(kind, lab))
+        L += ["", "표준 구성에 없는 장을 더하면 원고 「구성 대조」에 「더함」과 사유 — 늘린 만큼 길어진다 (① §4-0).", ""]
+    if keys:
+        L += ["<!-- 표준 구성 칸: 필수=%s ; 선택=%s -->" % (" | ".join(std_req), " | ".join(std_opt)), ""]
+    return {"lines": L, "keys": keys, "size": size, "type": typ}
 
 
 # ── study 명령 ──────────────────────────────────────────────────────────────
@@ -590,6 +910,22 @@ def pick_models(c):
     return g, att, peers
 
 
+def _compare_frame(keys, none=False):
+    """구성 대조 틀 — 기준본이 없을 때(②③만)."""
+    L = ["## 구성 대조 — 원고에 옮겨 적는다", "",
+         "원고(`1-원고.md`)에 `## 구성 대조` 절로 옮기고 칸을 채운다. 왼쪽 칸은 **유형 표준 구성**의 장이다 — 한 줄도 빼지 않는다.",
+         "안 쓸 장(선택 장 포함)은 「뺌」과 사유. 판정은 같음 · 바꿈 · 더함 · 뺌 (게이트 ① · `confirm`).", "",
+         "<!-- 구성 대조 칸: %s -->" % " | ".join(keys), "",
+         "| 기준본 장 | 원고 장 | 판정 | 사유 |", "|---|---|---|---|"]
+    L += ["| %s |  |  |  |" % k for k in keys]
+    L.append("")
+    if not none:
+        L += ["그리고 원고에 `## 기준본에서 읽은 것` 절 — 세 줄 이상. 서식원(기관의 다른 결재본)에서 **쓰는 방식**만 읽는다:",
+              "들여쓰기 · 한 항목의 길이 · 문장을 무엇으로 맺는가 · 표로 쓰는 것(숫자 칸 정렬 · 소요예산 표). 항목 기호는 편람 위계(1. 가. 1) 가)). "
+              "장 구성·사실은 가져오지 않는다.", ""]
+    return L
+
+
 def write(task, root, out=print, full_lines=400):
     """`_작업/1-기준본.md` 를 쓴다 → (경로, 고른 문서 수)."""
     import datetime
@@ -597,7 +933,14 @@ def write(task, root, out=print, full_lines=400):
     import baton
     import readmap
     c = filing.candidates(task, root)
+    style = filing.style_candidates(task, root, c)
+    tr = filing.tiers(c, style)
+    plan = compose_plan(c, style, tr, out=out)
     g, att, peers = pick_models(c)
+    if tr["공문"] != 1:
+        g = None
+    if tr["붙임"] != 1:
+        att = []
     ups = sorted({x["task_rel"] for x in c["rows"] if x["rank"] == 0
                   and os.path.abspath(x["task"]) in {os.path.abspath(u) for u in (c.get("upper") or [])}})
     me = c["me"]
@@ -609,15 +952,18 @@ def write(task, root, out=print, full_lines=400):
          "장 구성과 순서, 항목마다 쓰는 양, 문장 끝, 표로 쓸 것과 문단으로 쓸 것, 그리고 **쓰지 않는 것**.",
          "번호·날짜·수치·이름 같은 **사실은 가져오지 않는다** — 그것은 이번 자료에서 뽑는다 (① §0-3).", ""]
     docs = ([("공문", g)] if g else []) + [("붙임%s" % ("" if len(att) == 1 else str(i + 1)), x) for i, x in enumerate(att)]
+    L.append("단계 — 공문 %s단계 · 붙임 %s단계 (① 복제 · ② 서식 입히기 — 기관의 다른 결재본 모양 · ③ 서식 입히기 — 기본 골격)"
+             % (filing.TIER_MARK[tr["공문"]], filing.TIER_MARK[tr["붙임"]]))
+    L.append("")
     if not docs:
-        sk = filing.skeleton_dirs()
-        L += ["<!-- 기준본 없음 · 기본 골격 -->", "",
-              "## 기준본 없음", "",
-              "작업 폴더의 기결재 과업 어디에도 후보가 없다 — **기본 골격**으로 짓는다(② §1-2):",
-              "공문 `%s` · 붙임 `%s`. 기관 서식·구성과 다를 수 있다 — 원고를 보일 때 그 한 줄을 알린다." % (sk.get("공문"), sk.get("붙임")),
-              "", "★ 받아 둔 결재본이 있는데 여기 안 잡혔다면 — 작업 폴더의 **기결재 과업**으로 들어와 있지 않은 것이다.",
-              "다운로드 폴더·임시 폴더에 둔 것은 읽지 않는다. `bring` 으로 기결재 과업으로 들인 뒤 `study` 를 다시 돌린다(setup ③).",
-              "", "원고에는 「구성 대조」 대신 `구성 대조: 기준본 없음 — 기본 골격` 한 줄을 둔다.", ""]
+        # ★ 3.2 — 같은 종류 결재본이 없다. 구성은 유형 표준 구성, 서식은 기관의 다른 결재본(②) 또는 기본 골격(③)
+        if all(tr[k] == 3 for k in ("공문", "붙임")):
+            L += ["<!-- 기준본 없음 · 기본 골격 -->", "",
+                  "★ 받아 둔 결재본이 있는데 여기 안 잡혔다면 — 작업 폴더의 **기결재 과업**으로 들어와 있지 않은 것이다.",
+                  "다운로드 폴더·임시 폴더에 둔 것은 읽지 않는다. `bring` 으로 기결재 과업으로 들인 뒤 `study` 를 다시 돌린다(setup ③).", ""]
+        L += ["<!-- 분량: 공문=%d · 붙임=%d -->" % (plan["size"].get("공문", 0), plan["size"].get("붙임", 0)), ""]
+        L += plan["lines"]
+        L += _compare_frame(plan["keys"], none=all(tr[k] == 3 for k in ("공문", "붙임")))
         p = baton.path(task, NAME)
         os.makedirs(os.path.dirname(p), exist_ok=True)
         io.open(p, "w", encoding="utf-8", newline="\n").write("\n".join(L))
@@ -643,6 +989,9 @@ def write(task, root, out=print, full_lines=400):
     # 분량 — 고른 것 + 같은 순위 무리의 범위
     sz = {"공문": ms.get("공문")["chars"] if ms.get("공문") else 0,
           "붙임": sum(ms[t]["chars"] for t, _ in docs if t.startswith("붙임") and ms.get(t))}
+    for _k, _v in plan["size"].items():          # 서식 입히기 종류 — 기관 분포 또는 기본 선
+        if not sz.get(_k):
+            sz[_k] = _v
     L += ["## 분량 — 원고는 이 안에서", "",
           "<!-- 분량: 공문=%d · 붙임=%d -->" % (sz["공문"], sz["붙임"])]
     for kind in ("공문", "붙임"):
@@ -716,6 +1065,9 @@ def write(task, root, out=print, full_lines=400):
               "사용자가 건마다 **그대로 둔** 문구다. 이번 자료에 이 줄을 바꿀 사실이 없으면 **글자 그대로 둔다** —",
               "꾸미거나, 자료의 참고 사항(소개·배경·진행 순서)을 덧붙이지 않는다. 바꾸면 원고 「구성 대조」 사유 칸에 까닭을 적는다.", ""]
         L += ["- %s" % ln for ln in fx[:20]] + [""]
+    if plan["lines"]:                            # 3.2 — 같은 종류가 없는 종류는 서식 입히기 · 유형 표준 구성
+        L += plan["lines"]
+        keys += plan["keys"]
     # 구성 대조 틀
     L += ["## 구성 대조 — 원고에 옮겨 적는다", "",
           "원고(`1-원고.md`)에 `## 구성 대조` 절로 옮기고 칸을 채운다. **기준본 장은 한 줄도 빼지 않는다** — 안 쓸 장은 「뺌」과 사유.",

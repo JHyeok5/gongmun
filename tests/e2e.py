@@ -78,12 +78,26 @@ G = os.path.join(SK, "gongmun", "plan-internal.hwpx")
 A = os.path.join(SK, "attach", "plan-chapters.hwpx")
 
 
+def _real(src, dst):
+    """골격을 **결재 난 문서처럼** 채워 둔다 — 자리표 ○○○ 를 실제 글로 (3.2).
+    실제 결재본에는 자리표가 없다. 골격 그대로 두면 검사(㉞·ⓛ)가 그것을 「기본 골격」으로 알아봐 결재본 대조를 건너뛴다."""
+    import zipfile as _zf
+    zin = _zf.ZipFile(src)
+    with _zf.ZipFile(dst, "w") as zo:
+        for it in zin.infolist():
+            data = zin.read(it.filename)
+            if it.filename == "Contents/section0.xml":
+                data = data.decode("utf-8").replace("○○○", "운영 내용").encode("utf-8")
+            zo.writestr(it, data)
+    zin.close()
+
+
 def approved(biz, folder, title, no, attach=True):
     d = os.path.join(R, biz, folder)
     os.makedirs(os.path.join(d, "붙임문서"), exist_ok=True)
-    shutil.copy(G, os.path.join(d, "공문 %s %s.hwpx" % (title, no)))
+    _real(G, os.path.join(d, "공문 %s %s.hwpx" % (title, no)))
     if attach:
-        shutil.copy(A, os.path.join(d, "붙임문서", "%s.hwpx" % title))
+        _real(A, os.path.join(d, "붙임문서", "%s.hwpx" % title))
     return d
 
 
@@ -95,7 +109,7 @@ P = approved(B2, "3. 1라운드 운영 계획(안)[○○사업 기결재]", "1�
 approved("○○ 1차 3라운드", "5. 1·2회차 멘토링 운영 계획(안)[○○사업 기결재]", "1·2회차 멘토링 운영 계획(안)", 1500)
 approved("△△ 2026 행사", "2. 행사 운영 계획(안)[△△사업 기결재]", "행사 운영 계획(안)", 2000)
 os.makedirs(os.path.join(R, B2, "공문 레퍼런스"))
-shutil.copy(G, os.path.join(R, B2, "공문 레퍼런스", "옛 표본.hwpx"))
+_real(G, os.path.join(R, B2, "공문 레퍼런스", "옛 표본.hwpx"))   # 3.2 — 옛 표본도 결재본처럼(자리표 없이)
 w(os.path.join(R, "결재 목록.md"),
   "| 문서번호 | 제목 | 기안일자 | 결재완료일자 | 수신자 |\n|---|---|---|---|---|\n"
   "| ○○과-40 | 2027년 ○○사업 3·4회차 멘토링 운영 계획(안) | 2027. 1. 5. | 2027. 1. 6. | 내부결재 |\n"
@@ -442,7 +456,8 @@ _, o = cli("check", Q)
 check("수신 안내서" not in o, "check 는 수신 사본을 돌지 않는다")
 # 3.1 — 검사 ⓛ 분량이 배턴에 남는다(복제원과 같은 양 → 막지 않음)
 _ck = io.open(os.path.join(T, "_작업", "3-검사.txt"), encoding="utf-8").read()
-check("ⓛ 분량 — 서술" in _ck and "1.4배 넘게 긴 산출물 0개" in _ck, "[3.1] check — 검사 ⓛ 분량(복제원 대비)이 `3-검사.txt` 에 남는다")
+check("ⓛ 분량 — 서술" in _ck and "1.4배 넘게 긴 산출물 0개" in _ck, "[3.1] check — 검사 ⓛ 분량(복제원 대비)이 `3-검사.txt` 에 남는다 %s"
+      % [l for l in _ck.splitlines() if l.startswith("ⓛ")][:3])
 with io.open(OUTR, "ab") as f:
     f.write(b"x")
 _, o = cli("gate", Q)
@@ -966,6 +981,99 @@ else:
     _git("commit", "-q", "-m", "c3")
     rc, o = _pub(_out, "--repo", "someone/pub-repo", "--words", _wf)
     check(rc == 1 and "이름 — " in o and _rd("README.md") == _before, "[3.0.5] 공개판 — 낱말이 하나라도 있으면 내지 않는다")
+
+
+# ── 3.2 서식 입히기 — 같은 종류 결재본이 없는 작업 폴더(②단계) ─────────────────────────────
+#   위 작업 폴더에는 다른 사업의 같은 종류(계획) 결재본이 있어 ①단계가 된다 — 따로 판 작업 폴더에서 본다
+R32 = tempfile.mkdtemp(prefix="gongmun-e2e-32-")
+atexit.register(shutil.rmtree, R32, True)
+
+
+def cli32(*args, expect=None):
+    p = subprocess.run([sys.executable, CLI, "--root", R32] + list(args), capture_output=True, text=True)
+    ok = expect is None or p.returncode == expect
+    RESULTS.append((ok, "[3.2] %s → exit %d%s" % (" ".join(a[:30] for a in args), p.returncode, "" if ok else " (기대 %s)" % expect)))
+    return p.returncode, p.stdout + p.stderr
+
+
+w(os.path.join(R32, "_설정.md"), io.open(os.path.join(R, "_설정.md"), encoding="utf-8").read())
+_d = os.path.join(R32, B2, "8. 1라운드 결과보고[○○사업 기결재]")
+os.makedirs(os.path.join(_d, "붙임문서"))
+_real(G, os.path.join(_d, "공문 1라운드 결과보고 2900.hwpx"))
+_real(A, os.path.join(_d, "붙임문서", "1라운드 결과보고.hwpx"))
+T32 = os.path.join(R32, B2, "25. 1·2회차 멘토링 운영 계획(안)[○○사업 미결재]")
+os.makedirs(os.path.join(T32, "붙임문서"))
+cli32("start", Q, expect=0)
+_, out = cli32("study", Q, expect=0)
+check("공문 ②단계 · 붙임 ②단계" in out and "서식 입히기" in out, "[3.2] study — 같은 종류(계획) 결재본이 없으면 ②단계 서식 입히기를 찍는다")
+smt = io.open(os.path.join(T32, "_작업", "1-기준본.md"), encoding="utf-8").read()
+_m = re.search(r"<!-- 구성 대조 칸: (.*?) -->", smt)
+K32 = _m.group(1).split(" | ") if _m else []
+check("붙임 · Ⅲ. 소요 예산" in K32 and "공문 · 1. 관련" in K32 and "<!-- 표준 구성 칸:" in smt and "서식원" in smt,
+      "[3.2] study — 구성 대조 칸은 유형 표준 구성(계획) · 서식원과 분량 기준을 적는다 %s" % K32[:3])
+_, out = cli32("pick", Q, expect=0)
+c32 = io.open(os.path.join(T32, "_작업", "2-후보.txt"), encoding="utf-8").read()
+STY = {k: rel for _s, k, rel in re.findall(r"^서식지문 (\S+) (공문|붙임) (.+)$", c32, re.M)}
+check("단계 — 공문 ②단계 · 붙임 ②단계" in c32 and set(STY) == {"공문", "붙임"} and "결과보고" in STY.get("붙임", ""),
+      "[3.2] pick — 2-후보.txt 에 단계 줄과 서식 후보(다른 종류 결재본)·서식지문")
+_rows = "".join("| %s | %s | %s | %s |\n" % ((k, "—", "뺌", "1회성 운영이라 후속 일정이 없다") if "향후" in k else (k, k.split(" · ", 1)[1], "같음", ""))
+                for k in K32)
+W32 = ("<!-- rev: 1 -->\n# 원고\n\n조사: 생략 — 자료가 충분하다\n\n## 읽는 사람\n읽는 사람: 결재권자(팀장)\n무엇을: 1·2회차 멘토링 운영\n"
+       "왜: 연간 계획 집행\n언제: 2027. 3. 15.(월) ~ 3. 22.(월)\n얼마로: 강사료 1,600,000원\n누가: 참가 30명\n\n"
+       "## 기준본에서 읽은 것\n- 붙임은 상자 장 머리(Ⅰ)와 1. · 가. 두 단계 기호\n- 항목은 한 줄 — 「이름: 값」 꼴\n- 공문은 1. 관련 · 2. 한 문장과 가.~ 개요\n\n"
+       "## 구성 대조\n| 기준본 장 | 원고 장 | 판정 | 사유 |\n|---|---|---|---|\n" + _rows + "\n"
+       "## 산출물 매핑\n| 절 | 산출물 | 자리 |\n|---|---|---|\n| A. 공문 | 공문 1·2회차 멘토링 운영 계획(안).hwpx | 과업 폴더 루트 |\n"
+       "| B. 붙임문서 | 1·2회차 멘토링 운영 계획(안).hwpx | 붙임문서/ |\n\n"
+       "## A. 공문\n제목: 1·2회차 멘토링 운영 계획(안)\n1. 관련: ○○과-1200(2026. 5. 2.) 「1라운드 운영 계획(안)」\n"
+       "2. 1·2회차 멘토링을 아래와 같이 운영하고자 합니다.\n  가. 일시: 2027. 3. 15.(월) ~ 3. 22.(월)\n"
+       "  나. 소요 예산: 금1,600,000원(금일백육십만원)\n붙임  1·2회차 멘토링 운영 계획(안) 1부.  끝.\n\n"
+       "## B. 붙임문서\n1·2회차 멘토링 운영 계획(안)\n\nⅠ. 개요\n1. 목적: 참가팀 사업화 역량 강화\n2. 대상: 참가 30명\n\n"
+       "Ⅱ. 세부 운영 내용\n1. 1회차: 문제 정의 멘토링\n2. 2회차: 시제품 점검 멘토링\n\nⅢ. 소요 예산\n"
+       "| 비목 | 산출 내역 | 금액(원) |\n|---|---|---|\n| 강사료 | 200,000원 × 8회 | 1,600,000 |\n| 합계 | | 1,600,000 |\n")
+w(os.path.join(T32, "_작업", "1-원고.md"), W32)
+cli32("baton", Q, "record", "1-원고.md", expect=0)
+cli32("verify", Q)
+_, out = cli32("confirm", Q, "원고 좋아요 진행해", expect=0)
+check("뺐다" not in out, "[3.2] confirm — 표준 구성의 선택 장(향후 일정)을 뺀 것은 알리지 않는다")
+cli32("pick", Q, expect=0)
+J32 = ("# 2-판단\n\n## 기준\n| 산출물 | 기준본 | 연도·번호 | 순위 | 복제원 | 사유 |\n|---|---|---|:---:|---|---|\n"
+       "| 공문 1·2회차 멘토링 운영 계획(안).hwpx | 없음 — 서식 입히기 | — | — | %s | 같은 종류(계획) 결재본이 없다 |\n"
+       "| 붙임문서/1·2회차 멘토링 운영 계획(안).hwpx | 없음 — 서식 입히기 | — | — | %s | 같은 종류 결재본이 없다 |\n"
+       "구성 유형: 공문 + 붙임 1\n\n## 복제 지도\n서식 입히기 — 원고 절로 짓는다 · 자동번호 없음\n") % (STY.get("공문"), STY.get("붙임"))
+w(os.path.join(T32, "_작업", "2-판단.md"), J32)
+cli32("baton", Q, "record", "2-판단.md", expect=0)
+# ① 다른 종류 결재본을 복제해 고치면 게이트 ② 가 막는다(3.2 시행 뒤 · 이 판단은 오늘 rev)
+w(os.path.join(T32, "_작업", "4-편집.py"),
+  "BUILDS = [dict(source=%r, output='붙임문서/1·2회차 멘토링 운영 계획(안).hwpx', edit=lambda E: None)]\n" % STY.get("붙임"))
+_, out = cli32("gate", Q)
+check("서식 입히기로 짓는다" in out, "[3.2] 게이트 ② — ②단계 종류에서 다른 종류 결재본을 복제해 고치면 막는다")
+# ② 서식 입히기 — 서식원 글(표지 날짜 칸)이 남으면 빌드가 멈춘다 → edit 으로 바꾸면 지어진다
+BUILD32 = ("%sBUILDS = [\n    dict(source=%r, output='공문 1·2회차 멘토링 운영 계획(안).hwpx', compose='A. 공문'),\n"
+           "    dict(source=%r, output='붙임문서/1·2회차 멘토링 운영 계획(안).hwpx', compose='B. 붙임문서'%s),\n]\n")
+w(os.path.join(T32, "_작업", "4-편집.py"), BUILD32 % ("", STY.get("공문"), STY.get("붙임"), ""))
+_, out = cli32("build", Q, expect=1)
+check("서식원 글이" in out and "산출물은 쓰지 않았다" in out
+      and not os.path.isfile(os.path.join(T32, "붙임문서", "1·2회차 멘토링 운영 계획(안).hwpx")),
+      "[3.2] build — 서식원 글(표지 날짜 칸)이 남으면 멈추고 산출물을 쓰지 않는다")
+_left = re.findall(r"^\s+· (.+)$", out, re.M)
+w(os.path.join(T32, "_작업", "4-편집.py"),
+  BUILD32 % ("def e_att(E):\n%s\n\n" % "\n".join("    E.replace_text(%r, '2027. 3. 2.(화)>')" % x.strip() for x in _left[:3]),
+             STY.get("공문"), STY.get("붙임"), ", edit=e_att"))
+_, out = cli32("build", Q, expect=0)
+check("서식 입히기 — 원고 「B. 붙임문서」 절" in out and os.path.isfile(os.path.join(T32, "붙임문서", "1·2회차 멘토링 운영 계획(안).hwpx")),
+      "[3.2] build — 서식 입히기로 공문·붙임을 지었다")
+_gm = os.path.join(T32, "공문 1·2회차 멘토링 운영 계획(안).hwpx")
+with zipfile.ZipFile(_gm) as _z:
+    _sx = _z.read("Contents/section0.xml").decode("utf-8")
+check("제목" in _sx and "1·2회차 멘토링 운영 계획(안)" in _sx and "1. 관련" in _sx and "<hp:tbl" in _sx.split("1. 관련")[0],
+      "[3.2] build — 공문 머리표(제목 칸)가 남고 원고 제목이 들어갔다(날짜 자동 교정이 머리표를 지우지 않는다)")
+cli32("diag", Q)
+_, out = cli32("check", Q)
+check("ⓛ 분량 — 서식 입히기" in out and "`1-기준본.md`" in out, "[3.2] check — 서식 입히기 산출물의 ⓛ 는 1-기준본.md 분량 기준으로 잰다")
+_, out = cli32("gate", Q)
+_g2 = [l for l in out.splitlines() if "② 판단" in l]
+check(_g2 and _g2[0].strip().startswith("✅") and "서식 입히기 — `붙임문서/" in out,
+      "[3.2] gate — ② 판단 ✅(서식 후보에서 고른 서식원) · 「건너뛴 것」에 서식 입히기 사실")
 
 
 bad = [m for ok, m in RESULTS if ok is False]

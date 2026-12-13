@@ -1427,6 +1427,7 @@ GATE_SINCE = {
     "2.29": "2026-11-22",        # 배포일 — 2.29 와 2.30 을 한 번에 올렸다(PC 원본 적용 2026-11-22)
     "2.30": "2026-11-22",        # 「읽는 사람」 절(게이트 ①) · 독자 확인(게이트 ⑦) · 편집 지시 받음(게이트 ④)
     "3.1": "2026-12-11",         # 기준본 읽기(`study`) · 원고 「기준본에서 읽은 것」·「구성 대조」(게이트 ① · confirm · build)
+    "3.2": "2026-12-13",         # 같은 종류 결재본이 없으면 서식 입히기 — 다른 종류 문서 복제를 막는다(게이트 ②)
 }
 
 CANDS = "2-후보.txt"                                  # `pick` 이 남기는 작업 파일 — 배턴이 아니다
@@ -1638,7 +1639,9 @@ def task_identity(task, root, cfg=None):
 def _rank(me, a):
     """같은 사업(라벨+차수)·계열·유형으로 1~5순위. 후보가 아니면 None (도면 9 §5-3)."""
     same_label = bool(me["label"]) and a["label"] == me["label"]
-    same_type = bool(me["types"] & a["types"])
+    # ★ 3.2 — 「기타」(제목에서 유형 낱말을 못 찾음)끼리는 같은 유형이 아니다. 전에는 무관한 두 「기타」가 5순위로
+    #   맞붙어 종류가 다른 결재본을 복제했다. 같은 계열(1순위)이면 위에서 이미 걸린다 — 아니면 ②단계(서식 입히기)
+    same_type = bool((me["types"] & a["types"]) - {OTHER_TYPE})
     if same_label and a["chasu"] == me["chasu"]:
         if a["series"] == me["series"]:
             return 1
@@ -1749,7 +1752,110 @@ def candidates(task, root, reg_rows=None, reg_src=None, marks=10, year_zip=30, s
             except (OSError, ImportError):
                 x["sha"] = None
     return {"me": me, "rows": rows, "registry": reg_src if reg_rows else None,
-            "registry_why": None if reg_rows else reg_src, "upper": upper}
+            "registry_why": None if reg_rows else reg_src, "upper": upper, "_reg_rows": reg_rows}
+
+
+# ── 3.2 단계 — 같은 종류 결재본이 없으면 기관의 다른 결재본에서 서식을 빌린다(서식 입히기) ──────────────
+TIER_MARK = {1: "①", 2: "②", 3: "③"}
+TIER_NOTE = {1: "복제 — 같은 종류 결재본이 구성·분량·서식의 표본",
+             2: "서식 입히기 — 같은 종류 결재본이 없다. 구성은 유형 표준 구성, 서식은 기관의 다른 결재본(서식 후보)",
+             3: "서식 입히기 — 기관 결재본이 없다. 구성은 유형 표준 구성, 서식은 기본 골격 · `bring` 으로 결재본을 들이면 ①②"}
+STYLE_CAP = 6                    # 2-후보.txt 에 올리는 서식 후보 — 종류마다
+STYLE_FP = 3                     # 그 가운데 서식 지문(갈래 요약)을 재는 수 — 파일을 연다(느린 일)
+
+
+def tiers(c, style=None):
+    """{공문: 1|2|3, 붙임: 1|2|3} — 같은 종류 후보(1~5순위)가 있으면 ①, 없고 서식 후보가 있으면 ②, 둘 다 없으면 ③.
+
+    0순위(상위 결재)는 종류가 달라 본보기가 아니다 — 변경 결재의 원 결재만 ① 로 센다(pick_models 와 같은 규칙).
+    """
+    chg = "변경" in (c.get("me") or {}).get("types", ())
+    out = {}
+    for kind in ("공문", "붙임"):
+        same = [x for x in c["rows"] if x["kind"] == kind and not x.get("foreign")
+                and (x["rank"] >= 1 or (x["rank"] == 0 and chg))]
+        out[kind] = 1 if same else (2 if (style or {}).get(kind) else 3)
+    return out
+
+
+def style_candidates(task, root, c, cap=STYLE_CAP, fp=STYLE_FP):
+    """②단계 서식 후보 {종류: [줄…]} — 같은 종류 후보가 없는 종류만. 기관의 **다른 종류** 기결재 문서에서
+    같은 사업(라벨+차수) > 같은 라벨 > 다른 사업, 그 안에서 결재 연도·번호 큰 것부터.
+
+    받은 양식·안내서·지침(이름)은 뺀다 — 우리 문서의 서식이 아니다. 본문을 표 틀에 담은 공고 꼴(서식 입히기에
+    맞지 않음)은 지문을 재다 걸러진다. 줄 {kind, path, rel, task_rel, year, no, sha, fp}
+    """
+    root, task = os.path.abspath(root), os.path.abspath(task)
+    t0 = tiers(c)
+    need = [k for k in ("공문", "붙임") if t0[k] != 1]
+    if not need:
+        return {}
+    me = c["me"]
+    cfg = settings(root).get("차수", [])
+    reg_rows = c.get("_reg_rows") or []
+    got = {k: [] for k in need}
+    for a_path, lab in walk_tasks(root, only_approvable=True):
+        a_path = os.path.abspath(a_path)
+        if lab.get("state") != "기결재" or a_path == task or _inside(task, a_path):
+            continue
+        a = task_identity(a_path, root, cfg)
+        near = 0 if (me["label"] and a["label"] == me["label"] and a["chasu"] == me["chasu"]) else \
+            1 if (me["label"] and a["label"] == me["label"]) else 2
+        y, n, _ys = _approval_no(a_path, lab.get("title"), reg_rows)
+        cd = count_docs(a_path)
+        for kind in need:
+            names = sorted(cd[kind])
+            if kind == "붙임":
+                names = [f for f in names if f.lower().endswith(".hwpx")
+                         and not FORM_WORDS.search(f) and not _GUIDE_WORDS.search(f)]
+            for f in names[:2]:
+                fpth = os.path.join(a_path, f) if kind == "공문" else os.path.join(a_path, ATTACH, f)
+                got[kind].append({"kind": kind, "path": fpth, "near": near,
+                                  "rel": os.path.relpath(fpth, root).replace(os.sep, "/"),
+                                  "task_rel": os.path.relpath(a_path, root).replace(os.sep, "/"),
+                                  "year": y, "no": n, "sha": None, "fp": None})
+    out = {}
+    for kind, xs in got.items():
+        xs.sort(key=lambda x: (x["near"], 0 if x["year"] else 1, -(x["year"] or 0), -(x["no"] or 0), x["rel"]))
+        keep, tried = [], 0
+        for x in xs:
+            if len(keep) >= cap:
+                break
+            if tried < fp + 3 and len([k for k in keep if k["fp"]]) < fp:
+                tried += 1
+                try:
+                    import compose as _cmp
+                    x["fp"] = _cmp.fingerprint(x["path"])
+                except Exception:               # noqa: BLE001
+                    x["fp"] = None
+                if not x["fp"]:
+                    continue                    # 못 읽거나 맞지 않는 꼴(공고 틀) — 서식원으로 올리지 않는다
+            try:
+                import proof as _pf
+                x["sha"] = _pf.sha16(x["path"])
+            except (OSError, ImportError):
+                x["sha"] = None
+            keep.append(x)
+        if keep:
+            out[kind] = keep
+    return out
+
+
+def skeleton_shas():
+    """기본 골격 파일들의 지문(sha16) — ③단계 서식원으로 쓴다."""
+    out = set()
+    try:
+        import proof as _pf
+    except ImportError:
+        return out
+    for d in skeleton_dirs().values():
+        for f in os.listdir(d):
+            if f.lower().endswith(".hwpx"):
+                try:
+                    out.add(_pf.sha16(os.path.join(d, f)))
+                except OSError:
+                    pass
+    return out
 
 
 def skeleton_dirs():
@@ -1836,8 +1942,14 @@ def cand_line(x):
     return yn, " ".join(tags), size
 
 
-def write_candidates(task, root, c):
-    """`_작업/2-후보.txt` — 머리에 원고 rev, 끝에 올린 후보마다 `지문 {sha16} {순위} {경로}` (도면 9 §5-4)."""
+def write_candidates(task, root, c, style=None):
+    """`_작업/2-후보.txt` — 머리에 원고 rev, 끝에 올린 후보마다 `지문 {sha16} {순위} {경로}` (도면 9 §5-4).
+
+    ★ 3.2 — 종류마다 단계(①복제 · ②③서식 입히기)를 적고, ② 이면 「서식 후보」와 `서식지문 {sha16} {경로}` 를 남긴다.
+    """
+    if style is None:
+        style = style_candidates(task, root, c)
+    tr = tiers(c, style)
     rv = baton.info(task, "1-원고.md").get("rev")
     me = c["me"]
     L = ["<!-- pick · %s · %s · 1-원고.md rev %s -->" % (baton.now(), os.path.relpath(task, root).replace(os.sep, "/"),
@@ -1845,18 +1957,31 @@ def write_candidates(task, root, c):
          "",
          "사업 %s %s · 유형 %s · 계열 「%s」" % (me["label"] or "?", me["chasu"], " · ".join(sorted(me["types"])), me["series"]),
          "결재 목록 %s" % (c["registry"] or "없음 — 연도는 결재란 결재일, 그것도 없으면 파일명 번호만 (%s)" % (c.get("registry_why") or "")),
+         "단계 — 공문 %s단계 · 붙임 %s단계" % (TIER_MARK[tr["공문"]], TIER_MARK[tr["붙임"]]),
          ""]
     for kind in ("공문", "붙임"):
-        L.append("── %s" % kind)
+        L.append("── %s — %s단계 %s" % (kind, TIER_MARK[tr[kind]], TIER_NOTE[tr[kind]]))
         for x in [y for y in c["rows"] if y["kind"] == kind and y["listed"]]:
             yn, tags, _ = cand_line(x)
             L.append("%d순위  %-14s %-10s %s" % (x["rank"], yn, tags, x["rel"]))
+        if tr[kind] == 2:
+            L.append("서식 후보 — 겉모습(쪽·글꼴·단계마다의 문단 모양·장 머리·표 모양)만 빌린다. 글·구성·항목 기호는 원고에서:")
+            for x in style.get(kind, []):
+                L.append("서식  %-14s %s  [%s]" % ("%s·%s" % (x["year"] or "연도?", x["no"] or "번호 없음"),
+                                                 x["rel"], x["fp"] or "지문 안 잼"))
+        elif tr[kind] == 3:
+            sk = skeleton_dirs().get(kind)
+            L.append("서식원 — 기본 골격 `%s`" % (os.path.relpath(sk, root).replace(os.sep, "/") if sk else "없음"))
         L.append("")
     L.append("기준본은 0순위(있으면)·1순위를 쓴다. 다른 것을 쓰면 2-판단.md 「기준」 표의 그 행 사유 칸에 적는다 (게이트 ②).")
     L.append("")
     for x in c["rows"]:
         if x["listed"] and x["sha"]:
             L.append("지문 %s %d %s" % (x["sha"], x["rank"], x["rel"]))
+    for kind in ("공문", "붙임"):
+        for x in style.get(kind, []):
+            if x.get("sha"):
+                L.append("서식지문 %s %s %s" % (x["sha"], kind, x["rel"]))
     baton.ensure(task)
     p = os.path.join(task, baton.WORK, CANDS)
     with io.open(p, "w", encoding="utf-8", newline="\n") as f:
@@ -1866,6 +1991,8 @@ def write_candidates(task, root, c):
 
 _CAND_HEAD = re.compile(r"<!--\s*pick\s*·\s*(?P<at>[^·]+?)\s*·.*?1-원고\.md\s*rev\s*(?P<rev>\d+|없음)")
 _CAND_FP = re.compile(r"^지문\s+([0-9a-f]{16})\s+(\d)\s+(.+?)\s*$", re.M)
+_CAND_STYLE = re.compile(r"^서식지문\s+([0-9a-f]{16})\s+(공문|붙임)\s+(.+?)\s*$", re.M)
+_CAND_TIER = re.compile(r"^단계\s*—\s*공문\s*([①②③])단계\s*·\s*붙임\s*([①②③])단계", re.M)
 
 
 def parse_candidates(t):
@@ -1876,8 +2003,12 @@ def parse_candidates(t):
     if not m:
         return None
     rv = m.group("rev")
+    tm = _CAND_TIER.search(t)
+    inv = {v: k for k, v in TIER_MARK.items()}
     return {"at": m.group("at").strip(), "rev": int(rv) if rv.isdigit() else None,
-            "items": [{"sha": a, "rank": int(b), "rel": c.strip()} for a, b, c in _CAND_FP.findall(t)]}
+            "items": [{"sha": a, "rank": int(b), "rel": c.strip()} for a, b, c in _CAND_FP.findall(t)],
+            "style": [{"sha": a, "kind": b, "rel": c.strip()} for a, b, c in _CAND_STYLE.findall(t)],
+            "tiers": {"공문": inv[tm.group(1)], "붙임": inv[tm.group(2)]} if tm else {}}
 
 
 def _inside(root, path):
@@ -2740,6 +2871,8 @@ def gate_1_원고(task):
     b3, w3 = judge_구성(task, t)
     (bad if _since(task, "1-원고.md", "3.1") else warn).extend(b3)
     warn += w3
+    # ★ 3.2 공문 요지 점검 — 막지 않고 판단 거리를 알린다
+    warn += judge_간결(task, t)[1]
     return (not bad), bad, warn
 
 
@@ -2777,6 +2910,17 @@ def judge_구성(task, t=None):
     if sm is not None:
         warn += _st.size_warn(t, sm)
     return bad, warn
+
+
+def judge_간결(task, t=None):
+    """원고 공문 절의 요지 점검 → ([], 알릴 것) (3.2). **막지 않는다** — 기계식으로 줄이면 결재자에게 필요한 내용이
+    빠질 수 있다(사용자 지적). 판단할 자리·빠진 요지·예산표 없음·판단 기록을 알리고, 사용자가 원고와 함께 본다."""
+    import study as _st
+    if t is None:
+        t = _txt(task, "1-원고.md")
+    if t is None:
+        return [], []
+    return [], _st.gongmun_brief(t)[1]
 
 
 # ── ① 내용 조사 (2026-11-08 신설) ──────────────────────────────────────
@@ -2923,6 +3067,16 @@ def _clone_sources(t):
 
 
 # ── 건너뛰기 방지 (2026-11-08) — 「했다」를 말이 아니라 지문으로 본다 (proof.py) ──────────
+def _compose_outputs(task):
+    """{산출물 상대: 원고 절 머리} — BUILDS 에서 서식 입히기(compose)로 짓는 것만. 못 읽으면 빈 사전."""
+    try:
+        import build as _b
+        return {s["output"].replace("\\", "/"): s["compose"] for s in _b._load_specs(task)
+                if s.get("compose") and not s.get("copy")}
+    except Exception:
+        return {}
+
+
 def _builds_sources(task):
     """(산출물 상대, 복제원 절대) 목록 — BUILDS 를 못 읽으면 빈 목록."""
     try:
@@ -3074,20 +3228,21 @@ def _fuzzy_in(cell, target):
     return True
 
 
-_NA = re.compile(r"^(해당\s*없음|없음|-|—)$")
+_NA = re.compile(r"^(해당\s*없음|없음|-|—|(?:유형\s*)?표준\s*구성.*|서식\s*입히기.*|없음\s*[—\-(（].*)$")
 _SAME = re.compile(r"^=?\s*기준본$")
 _NOCLONE = re.compile(r"복제\s*안\s*함|복제하지\s*않|해당\s*없음")
 
 
-def judge_2_기준(t, cands, cur_rev, builds, strict=True, allow_out=False):
+def judge_2_기준(t, cands, cur_rev, builds, strict=True, allow_out=False, since32=False):
     """게이트 ② 의 새 칸 판정 — 파일을 열지 않는 순수 함수 (도면 9 §5-5 · 자기 테스트가 직접 먹인다).
 
     t        — `2-판단.md` 본문
     cands    — `parse_candidates(2-후보.txt)` 또는 None
     cur_rev  — 지금 `1-원고.md` rev
-    builds   — [(산출물 상대경로, 복제원 이름, 복제원 sha16|None)] (BUILDS · 없으면 빈 목록)
+    builds   — [(산출물 상대경로, 복제원 이름, 복제원 sha16|None[, 서식 입히기 절 머리|None])] (BUILDS · 없으면 빈 목록)
     strict   — False 면 ❌ 를 ⚠ 로 (시행일 전 배턴)
     allow_out — 사용자 예외 `allow ⓡ` 가 있다 → 후보 밖 기준본을 ⚠ 로
+    since32  — 3.2 시행 뒤 배턴 → ②③단계 종류에서 다른 문서를 복제하면 ❌ (전이면 ⚠)
     """
     bad, warn = [], []
     B = bad if strict else warn
@@ -3135,7 +3290,22 @@ def judge_2_기준(t, cands, cur_rev, builds, strict=True, allow_out=False):
             warn.append("「%s」 — 다른 차수의 기준본(4순위) — 새 차수의 첫 문서인지 확인" % name)
     # BUILDS ↔ 「기준」 표 복제원 칸 — 행 순서와 상관없이 짝짓는다 (2.32.2)
     _pair = match_out_rows(rows, [b[0] for b in builds or []])
-    for out_rel, src_name, src_sha in builds or []:
+    for item in builds or []:
+        out_rel, src_name, src_sha = item[:3]
+        comp = item[3] if len(item) > 3 else None
+        if comp:
+            B.extend(_judge_compose(out_rel, src_name, src_sha, cands, allow_out, warn))
+        else:
+            _tr = (cands or {}).get("tiers") or {}
+            _kind = "붙임" if ("/" + ATTACH + "/") in ("/" + out_rel.replace("\\", "/")) else "공문"
+            if _tr.get(_kind) in (2, 3) and src_sha and src_sha not in skeleton_shas():
+                msg = ("「%s」 — 같은 종류 %s 결재본이 없는데(%s단계) `%s` 를 복제해 고쳤다 — 다른 종류 문서를 복제하면 그 문서의 "
+                       "구성·분량·글이 딸려 온다. 서식 입히기로 짓는다: BUILDS 항목에 compose=\"<원고 절 머리>\" (④ §2.1)"
+                       % (os.path.basename(out_rel), _kind, TIER_MARK[_tr[_kind]], src_name))
+                (warn if (allow_out or not since32) else bad).append(msg + (" · 사용자 예외 있음" if allow_out else ""))
+            elif _tr.get(_kind) == 2 and src_sha in skeleton_shas():
+                warn.append("「%s」 — 기관 결재본(서식 후보)이 있는데 기본 골격으로 지었다 — 서식 후보로 서식 입히기를 하면 "
+                            "기관의 모양이 된다" % os.path.basename(out_rel))
         r, other = _pair.get(out_rel, (None, None))
         if r is None:
             B.append("「기준」 표에 이 산출물 행이 없다 — `%s` (BUILDS)%s" % (
@@ -3160,6 +3330,35 @@ def judge_2_기준(t, cands, cur_rev, builds, strict=True, allow_out=False):
             B.append("「%s」 — 복제원 `%s` 가 기준본 사본이 아닌데(지문 다름) 사유 칸이 비었다 — 반려 수정·손질본이면 그렇게 적는다"
                      % (r["산출물"][:30], src_name))
     return bad, warn
+
+
+def _judge_compose(out_rel, src_name, src_sha, cands, allow_out, warn):
+    """서식 입히기로 짓는 산출물 — ①단계(같은 종류 결재본 있음)면 막고, 서식원이 서식 후보·기본 골격이어야 한다 (3.2)."""
+    bad = []
+    kind = "붙임" if ("/" + ATTACH + "/") in ("/" + out_rel.replace("\\", "/")) else "공문"
+    name = os.path.basename(out_rel)
+    tr = (cands or {}).get("tiers") or {}
+    if cands is not None and not tr:
+        bad.append("「%s」 — 서식 입히기(compose)로 짓는데 `2-후보.txt` 에 단계·서식 후보가 없다(3.2 전 `pick`). "
+                   "`pick` 을 다시 돌린다" % name)
+        return bad
+    if tr.get(kind) == 1:
+        msg = ("「%s」 — 같은 종류 %s 결재본(①단계)이 후보에 있는데 서식 입히기로 지었다. 같은 종류가 있으면 **복제**한다 — "
+               "구성·분량·말투가 함께 온다" % (name, kind))
+        if allow_out:
+            warn.append(msg + " · 사용자 예외 있음")
+        else:
+            bad.append(msg + ". 꼭 서식 입히기여야 하면 사용자 예외 `allow <과업> ⓡ \"<말>\"`")
+        return bad
+    ok = {x["sha"] for x in (cands or {}).get("style", []) if x.get("kind") == kind} | skeleton_shas()
+    if src_sha and src_sha not in ok:
+        msg = ("「%s」 — 서식원 `%s` 가 `2-후보.txt` 의 %s 서식 후보에도, 기본 골격에도 없다 — 서식 후보에서 고른다"
+               % (name, src_name, kind))
+        if allow_out:
+            warn.append(msg + " · 사용자 예외 있음")
+        else:
+            bad.append(msg + " (다른 것을 써야 하면 사용자 예외 `allow <과업> ⓡ \"<말>\"`)")
+    return bad
 
 
 def gate_2_판단(task):
@@ -3197,19 +3396,21 @@ def gate_2_판단(task):
     cands = parse_candidates(_txt(task, CANDS))
     cur = baton.info(task, "1-원고.md").get("rev")
     builds = []
+    comp = _compose_outputs(task)
     for o, src in _builds_sources(task):
         try:
             import proof as _pf
             sh = _pf.sha16(src)
         except (OSError, ImportError):
             sh = None
-        builds.append((o, os.path.basename(src), sh))
+        builds.append((o, os.path.basename(src), sh, comp.get(o)))
     try:
         import proof as _pf
         allow_out = bool(_pf.allowed(task, "ⓡ"))
     except ImportError:
         allow_out = False
-    b2, w2 = judge_2_기준(t, cands, cur, builds, strict=strict, allow_out=allow_out)
+    b2, w2 = judge_2_기준(t, cands, cur, builds, strict=strict, allow_out=allow_out,
+                          since32=_since(task, "2-판단.md", "3.2"))
     return (not (bad + b2)), bad + b2, warn + w2
 
 
@@ -3423,7 +3624,7 @@ CHECKS = [
     ("㊺", "지문",                     "기록", "③ 검사", None,   "판정이 아니라 기록이다 — sha·크기·zip 엔트리·출처(한글 저장본/스크립트 산출물). 산출물이 어느 판으로 바뀌었는지 추적하는 유일한 근거 (2026-08-29)"),
     ("㊻", "항목명 벌림",               "차단", "④ 편집", "끝수",  "「사 업 명:」처럼 글자를 띄워 맞춘 항목명 — 문서 관행 「항목명 벌림」이 붙여 씀으로 **확정**일 때만 막는다(3.0). 표 안 라벨은 서식이라 대상 아님. 붙여 쓰는 기관이면 `hwpx.save()` 가 본문을 붙인다"),
     ("㊼", "절 최상위 기호 통일",        "경고", "① 원고", "끝수",  "절마다 첫 항목 기호가 다르다 · 절 제목과 같은 소제목이 본문에 또 나온다. 실측 2026-09-05 — 절 2개 이상 공문 6건 중 5건(83%)이 한 기호로 통일, **유일한 섞임이 타 부서 기결재본**(Ⅰ=○ Ⅱ=○ Ⅲ=□ Ⅳ=○)이고 그것을 복제원으로 쓴 두 건이 그대로 물려받았다"),
-    ("㊽", "편람 밖 항목 기호",          "경고", "① 원고", "끝수",  "`￭ ▪ ‣ ◦ ◇` 는 행정업무운영편람의 기호식 위계(`□ ○ - ·`)에 없다. 실측 2026-09-05 — `￭` 72건이 전부 한 계열 복제본이고 들여쓰기도 6칸으로 고정이다"),
+    ("㊽", "편람 밖 항목 기호",          "경고", "① 원고", "끝수",  "`￭ ▪ ‣ ◦ ◇` 는 편람(시행규칙 제2조)의 항목 기호(1. 가. 1) 가) (1) (가) ① ㉮ · 필요하면 □ ○ - ㆍ)에 없다. 실측 2026-09-05 — `￭` 72건이 전부 한 계열 복제본이고 들여쓰기도 6칸으로 고정이다"),
     ("㊾", "표 배경 ↔ 글자색 대비",      "경고", "④ 편집", "끝수",  "셀 배경과 글자색의 명도차(0.299R+0.587G+0.114B)가 50 미만 — 글자가 묻힌다. 남색 배경+흰 글씨 표에서 **배경만** 바꾸면 바로 난다(2026-09-05 예산표 스타일 교체 때 그럴 뻔했다). 실측 — 기결재 공문 53건 중 4건(8%)이 걸리는데 넷 다 `#0C0C8E` 배경 ↔ 검정 글씨로 **같은 복제원 유래**라 차단하지 않고 경고로 둔다"),
     ("㊿", "줄 나눔 · 최소 공백", "차단", "④ 편집", "끝수",  "쓰이는 paraPr 이 문서 관행 「줄 나눔」·「최소 공백」과 다르다 — 확정일 때만 막는다. 값이 「자유」면 보지 않고 기준본 값을 둔다(3.0 · 2.x 는 어절·25% 고정). 값이 있으면 `hwpx.save()` 의 `autofix_break()` 가 맞춘다"),
 ]
@@ -3633,7 +3834,13 @@ def gate_6_렌더(task):
             if not proof.same(p, proof.fps(t).get(r)):
                 continue                              # 렌더가 안 됐거나 낡았다 — 위에서 이미 막았다
             sh = {proof.sha16(p), proof.cfp(p)}       # 옛 판은 바이트 지문, 2.32.2 는 내용 지문으로 적었다
-            n = proof.pages_in_render(t, r) or 1
+            n = proof.pages_in_render(t, r)
+            if not n:
+                # ★ 3.2 — 렌더가 쪽 이미지를 하나도 못 만들었다(확인 못 함 등). 볼 그림이 없는데 소견을 요구하면
+                #   있지도 않은 그림의 소견을 지어내게 된다 — 요구하지 않고 사용자 확인으로 넘긴다
+                warn.append("쪽 이미지가 없어 눈으로 보지 못했다 — %s. `render` 를 다시 돌리거나 사용자에게 한글로 열어 "
+                            "확인해 달라고 구체적으로 청한다(무엇을 볼지)" % r)
+                continue
             rec = proof.seen_for(task, r, sh)
             if not rec:
                 # ★ 2026-11-09 — 이름 앞 20자는 공문·붙임이 같은 제목을 쓰면 여럿에 걸렸다. 과업 기준 경로를 통째로 준다
@@ -4908,6 +5115,9 @@ def selftest(root, full=False):
         _selftest_orgread(ok, fail, warn)
         _selftest_301(ok, fail, warn)
         _selftest_31(ok, fail, warn)
+        _selftest_32(ok, fail, warn)
+        _selftest_32c(ok, fail, warn)
+        _selftest_32w(ok, fail, warn)
     return {"ok": ok, "fail": fail, "warn": warn}
 
 
@@ -5371,6 +5581,13 @@ def _selftest_31(ok, fail, warn):
             if m_["top"] != want_top or len(t0) != want_n or (want_second and (not t1 or t1[0]["mark"] != want_second)) \
                     or (want_second is None and t1):
                 _bad.append("꼴 「%s」 — 맨 위 %r · 장 %r · 둘째 %r" % (nm, m_["top"], [h["label"] for h in t0], [h["label"] for h in t1][:2]))
+        # 읽기 지도 — 고정폭 빈칸(Alt+Space)·묶음 빈칸도 한 글자다(3.1.2). 버리면 날짜가 붙고 뒤 줄 시작이 밀린다
+        import readmap as _RM
+        from lxml import etree as _ET
+        _px = _ET.fromstring('<hp:p xmlns:hp="http://www.hancom.co.kr/hwpml/2011/paragraph"><hp:run><hp:t>'
+                             '관련: ○○과-1(2026.<hp:fwSpace/>1.<hp:fwSpace/>9.)<hp:nbSpace/>끝.</hp:t></hp:run></hp:p>')
+        if _RM.ptext(_px) != "관련: ○○과-1(2026.　1.　9.) 끝.":
+            _bad.append("읽기 지도가 빈칸 요소를 버린다 — %r" % _RM.ptext(_px))
         # 고정 문구 — 앞 결재본들에서 글자 그대로 되풀이된 줄만 · 날짜가 바뀐 줄 · 금액 줄 · 장 머리는 아니다
         _f1 = _doc("fx1.hwpx", ["1. 관련: ○○과-1(2026. 1. 2.)", "2. 다음과 같이 운영하고자 합니다.",
                                 "  가. 교육명: 2026 창업 특강", "  나. 일시: 2026. 3. 4.(수)",
@@ -5500,8 +5717,314 @@ def _selftest_31(ok, fail, warn):
         shutil.rmtree(_tmp, True)
     (fail if _bad else ok).append(
         "3.1 — 기준본 읽기(한 줄 상자 장 머리 · 붙임 목록은 장이 아니다 · 장 머리에 사실이 묻지 않는다) · 원고 「기준본에서 읽은 것」·"
-        "「구성 대조」 판정 10가지 · 뺀 장 ⚠ · 표 없는 꼴 넷 · 점 없는 번호 상자 · 한글 자동 머리 · 틀 표 안 본문(〈괄호 제목〉·◇) · 자리표 ○○ · 고정 문구 · 상위 결재는 본보기가 아니다 · 끝내기 전 점검(Stop 훅) · ⑤ⓐ 원고 검사를 지금 원고로 돌렸나 · 원고 분량 ⚠ · 검사 ⓛ 분량(같음·⚠·❌ · 공문은 더 엄격)과 게이트 ③"
+        "「구성 대조」 판정 10가지 · 뺀 장 ⚠ · 표 없는 꼴 넷 · 점 없는 번호 상자 · 한글 자동 머리 · 틀 표 안 본문(〈괄호 제목〉·◇) · 자리표 ○○ · 고정 문구 · 읽기 지도의 빈칸 요소 · 상위 결재는 본보기가 아니다 · 끝내기 전 점검(Stop 훅) · ⑤ⓐ 원고 검사를 지금 원고로 돌렸나 · 원고 분량 ⚠ · 검사 ⓛ 분량(같음·⚠·❌ · 공문은 더 엄격)과 게이트 ③"
         + (" — " + " · ".join(_bad) if _bad else ""))
+
+
+def _selftest_32(ok, fail, warn):
+    """3.2 — 네 문제(미리보기·줄맞춤·단계 건너뛰기·장황)에 걸린 기존 결함과 서식 입히기."""
+    import io as _io
+    import struct as _st_
+    import zipfile as _zf
+    from lxml import etree as _ET
+    _bad = []
+    try:
+        import pack as _PK
+        import hwpx as _HX
+        # 미리보기 — 흰 PNG 는 원래 그림과 같은 크기 · Pillow 없이 만든다
+        _png = _PK.blank_png(_PK.blank_png(None))
+        if _png[:8] != b"\x89PNG\r\n\x1a\n" or _st_.unpack(">II", _png[16:24]) != (210, 297):
+            _bad.append("흰 미리보기 그림")
+        # 줄맞춤 — 탭은 속성째 왕복 · 고정폭 빈칸 폭 0.25
+        _NSP = 'xmlns:hp="http://www.hancom.co.kr/hwpml/2011/paragraph"'
+        _t = _ET.fromstring('<hp:t %s>가.<hp:tab width="1200" leader="0" type="1"/>교육명<hp:fwSpace/>끝</hp:t>' % _NSP)
+        _HX.settext_fw(_t, _HX.txt(_t).replace("교육명", "행사명"))
+        _x = _ET.tostring(_t, encoding="unicode")
+        if 'hp:tab width="1200"' not in _x or "\t" in (_t.text or "") or "fwSpace" not in _x:
+            _bad.append("탭 왕복 %r" % _x)
+        if abs(_HX.ems("일\u3000\u3000시") - 2.5) > 1e-9:
+            _bad.append("고정폭 빈칸 폭 %r" % _HX.ems("일\u3000\u3000시"))
+        # 줄맞춤 — 굵은 이름표: 앞 기호는 보통 글씨, 이름표만 굵게, 고정폭 빈칸 되살림
+        _p = _ET.fromstring('<hp:p %s id="1"><hp:run charPrIDRef="0"><hp:t>x</hp:t></hp:run></hp:p>' % _NSP)
+        _HX._bold_id = lambda cp: "B" + str(cp)          # 머리글 없이 시험 — 굵은 글자 모양 id 만 바꿔 끼운다
+        _HX.newid = lambda: "9"
+        _HX.set_para_bold_label(_p, "(목적)", " 창업\u3000역량 강화", lead="□ ")
+        _rs = [(r.get("charPrIDRef"), _HX.txt(r.find("{http://www.hancom.co.kr/hwpml/2011/paragraph}t")))
+               for r in _p.findall("{http://www.hancom.co.kr/hwpml/2011/paragraph}run")]
+        if _rs != [("0", "□ "), ("B0", "(목적)"), ("0", " 창업\u3000역량 강화")]:
+            _bad.append("굵은 이름표 %r" % _rs)
+        # 단계 판정 — 「기타」끼리는 같은 유형이 아니다(같은 계열이면 1순위)
+        _me = {"label": "A", "chasu": "1", "series": "s1", "types": {OTHER_TYPE}}
+        _o = {"label": "B", "chasu": "1", "series": "s2", "types": {OTHER_TYPE}}
+        if _rank(_me, _o) is not None or _rank(_me, dict(_o, label="A", series="s1")) != 1:
+            _bad.append("기타끼리 순위")
+        # 미리보기 — 쪽 이미지가 하나도 없으면 소견을 요구하지 않는다(지어내지 않게)
+        import proof as _PF
+        if _PF.pages_in_render("══ a.hwpx\n  ⚠ 한글 2020: 확인 못 함 — 대화상자\n", "a.hwpx") is not None:
+            _bad.append("쪽 이미지 없는 렌더를 쪽 수로 읽었다")
+    except Exception as e:                          # noqa: BLE001
+        _bad.append("시험을 못 돌렸다 — %s: %s" % (type(e).__name__, e))
+    finally:
+        import importlib
+        import hwpx as _HX2
+        importlib.reload(_HX2)                       # 바꿔 끼운 _bold_id·newid 를 되돌린다
+    (fail if _bad else ok).append(
+        "3.2 — 미리보기 흰 그림 · 탭 왕복 · 고정폭 빈칸 폭 0.25 · 굵은 이름표(앞 기호 보통) · 기타끼리 같은 유형 아님 · "
+        "쪽 이미지 없는 렌더" + (" — " + " · ".join(_bad) if _bad else ""))
+
+
+def _selftest_32c(ok, fail, warn):
+    """3.2 서식 입히기 — 기본 골격(붙임·공문)에 원고 절을 얹어 짓는다. 서식원 글이 남으면 멈추는가 ·
+    제목이 표지 제목 칸에 가는가 · 장 머리 상자가 긴 제목에 넓어지는가 · 표 칸이 쓰임(수·짧은 글)으로 정렬되는가 ·
+    같은 스크립트를 두 번 지으면 같은 바이트인가."""
+    import shutil
+    import tempfile
+    import zipfile as _zf
+    _tmp = tempfile.mkdtemp(prefix="gongmun_32c_")
+    _bad = []
+    try:
+        import build as _B
+        import compose as _C
+        import hwpx as _HX
+        import pack as _PK
+        sk = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "assets", "skeleton")
+        root = os.path.join(_tmp, "작업")
+        task = os.path.join(root, "과업")
+        os.makedirs(os.path.join(task, "_작업"))
+        shutil.copyfile(os.path.join(sk, "attach", "plan-chapters.hwpx"), os.path.join(root, "붙임골격.hwpx"))
+        shutil.copyfile(os.path.join(sk, "gongmun", "plan-internal.hwpx"), os.path.join(root, "공문골격.hwpx"))
+        io.open(os.path.join(task, "_작업", "1-원고.md"), "w", encoding="utf-8").write(
+            "# 원고\n\n## A. 공문\n제목: 시험 운영 계획(안)\n1. 관련: 운영과-1(2026. 1. 2.)\n"
+            "2. 시험 운영 계획을 아래와 같이 수립하고자 합니다.\n  가. 기간: 2027. 1. 5.(화) ~ 1. 8.(금)\n"
+            "붙임  시험 운영 계획(안) 1부.  끝.\n\n"
+            "## B. 붙임문서\n시험 운영 계획(안)\n\nⅠ. 추진 개요와 세부 운영 내용\n1. 목적: 역량 강화\n"
+            "| 구분 | 내용 | 금액(원) |\n|---|---|---|\n| 강사료 | 기초 과정 | 1,600,000 |\n| 합계 | | 1,600,000 |\n")
+        io.open(os.path.join(task, "_작업", "4-편집.py"), "w", encoding="utf-8").write(
+            "BUILDS = [\n"
+            "    dict(source='공문골격.hwpx', output='공문 시험.hwpx', compose='A. 공문'),\n"
+            "    dict(source='붙임골격.hwpx', output='붙임문서/시험 운영 계획(안).hwpx', compose='B. 붙임문서'),\n]\n")
+        # ① 골격의 자리표(○○○ · 표지 날짜)가 남으면 멈춘다 — 산출물을 쓰지 않는다
+        try:
+            _B.run(task, root)
+            _bad.append("자리표가 남았는데 빌드가 멈추지 않았다")
+        except ValueError as e:
+            if "서식원 글이" not in str(e) or "○○○" not in str(e):
+                _bad.append("멈춘 까닭이 다르다 %r" % str(e)[:80])
+        if os.path.exists(os.path.join(task, "공문 시험.hwpx")):
+            _bad.append("멈췄는데 산출물을 썼다")
+        # ② 틀 칸을 채우면 지어진다
+        io.open(os.path.join(task, "_작업", "4-편집.py"), "w", encoding="utf-8").write(
+            "def e1(E):\n    E.replace_text('○○○', '시험기관')\n"
+            "def e2(E):\n    E.replace_text('<○○○', '<운영팀')\n    E.replace_text('○○○○. [  ]. [  ].(  )', '2026. 12. 12.(토)')\n"
+            "BUILDS = [\n"
+            "    dict(source='공문골격.hwpx', output='공문 시험.hwpx', compose='A. 공문', edit=e1),\n"
+            "    dict(source='붙임골격.hwpx', output='붙임문서/시험 운영 계획(안).hwpx', compose='B. 붙임문서', edit=e2),\n]\n")
+        r1 = _B.run(task, root)
+        r2 = _B.run(task, root)
+        if [r["sha"] for r in r1] != [r["sha"] for r in r2]:
+            _bad.append("두 번 지은 바이트가 다르다")
+        att = os.path.join(task, "붙임문서", "시험 운영 계획(안).hwpx")
+        _HX.load(att)
+        tops = _HX.tops()
+        cover = tops[0].find(".//hp:tbl", _HX.NS)
+        if _C.title_cell(_HX, cover) is None or "시험 운영 계획(안)" not in _HX.raw_all(tops[0]):
+            _bad.append("제목이 표지 제목 칸에 없다")
+        box = next((t for p in tops for t in p.iter(_HX.Q("tbl")) if "추진 개요와" in _HX.raw_all(p)), None)
+        if box is None or int(box.find("hp:sz", _HX.NS).get("width")) <= 13465:
+            _bad.append("긴 장 제목에 상자가 넓어지지 않았다")
+        data = [t for p in tops[1:] for t in p.iter(_HX.Q("tbl")) if "강사료" in _HX.raw_all(p)]
+        if not data:
+            _bad.append("원고 표가 없다")
+        else:
+            rows = data[0].findall("hp:tr", _HX.NS)
+            al = [_C._align(_HX, tc) for tc in rows[1].findall("hp:tc", _HX.NS)]
+            if al[2] != "RIGHT" or al[0] != "CENTER":
+                _bad.append("표 칸 정렬 %r" % al)
+        with _zf.ZipFile(att) as z:
+            if "○○○" in z.read("Preview/PrvText.txt").decode("utf-8", "replace"):
+                _bad.append("미리보기 글에 서식원 글이 남았다")
+        gm = os.path.join(task, "공문 시험.hwpx")
+        _HX.load(gm)
+        g0 = _HX.tops()[0]
+        if "시험 운영 계획(안)" not in _HX.raw_all(g0) or not _HX.raw(g0).startswith("1. 관련"):
+            _bad.append("공문 제목 칸·첫 줄")
+        if not any("끝." in _HX.raw(p) for p in _HX.tops()):
+            _bad.append("공문 붙임 줄")
+        # ③ 서식원이 본문을 표 틀에 담는 꼴이면 멈춘다
+        sec = (b'<hs:sec xmlns:hs="http://www.hancom.co.kr/hwpml/2011/section" '
+               b'xmlns:hp="http://www.hancom.co.kr/hwpml/2011/paragraph"><hp:p id="1"><hp:run charPrIDRef="0">'
+               b'<hp:tbl><hp:tr><hp:tc><hp:subList>' + b"".join(
+                   b'<hp:p id="%d"><hp:run charPrIDRef="0"><hp:t>' % i + ("공고 본문 %d번째 문단입니다" % i).encode("utf-8")
+                   + b'</hp:t></hp:run></hp:p>' for i in range(2, 8)) + b'</hp:subList></hp:tc></hp:tr></hp:tbl>'
+               b'</hp:run></hp:p></hs:sec>')
+        w = os.path.join(_tmp, "frame")
+        _PK.unpack(os.path.join(root, "붙임골격.hwpx"), w)
+        io.open(os.path.join(w, "Contents", "section0.xml"), "wb").write(sec)
+        _HX.load(w)
+        try:
+            _C.Style(_HX)
+            _bad.append("틀 표 서식원을 멈추지 않았다")
+        except _C.ComposeError as e:
+            if "공고문 꼴" not in str(e):
+                _bad.append("틀 표 멈춤 까닭 %r" % str(e)[:60])
+    except Exception as e:                          # noqa: BLE001
+        _bad.append("시험을 못 돌렸다 — %s: %s" % (type(e).__name__, e))
+    finally:
+        shutil.rmtree(_tmp, ignore_errors=True)
+    (fail if _bad else ok).append(
+        "3.2 서식 입히기 — 서식원 글 남으면 멈춤 · 표지 제목 칸 · 긴 장 제목에 상자 넓힘 · 표 칸 쓰임별 정렬 · "
+        "미리보기 글 새로 · 공문 제목 칸과 첫 줄 · 같은 바이트 · 틀 표 서식원 멈춤" + (" — " + " · ".join(_bad) if _bad else ""))
+
+
+def _selftest_32w(ok, fail, warn):
+    """3.2 연동 — 단계와 서식 입히기가 게이트 ②·원고 판정·자동 교정에 물렸는가 (파일 없이 순수 함수로)."""
+    _bad = []
+    try:
+        import study as _S
+        sk = next(iter(skeleton_shas()), None)
+        T2 = ("## 기준\n| 산출물 | 기준본 | 연도·번호 | 순위 | 복제원 | 사유 |\n|---|---|---|:---:|---|---|\n"
+              "| 붙임문서/계획.hwpx | 없음 — 서식 입히기 | — | — | `가/붙임문서/결과.hwpx` | 같은 종류 결재본이 없다 |\n")
+        c2 = {"rev": 1, "items": [], "style": [{"sha": "a" * 16, "kind": "붙임", "rel": "가/붙임문서/결과.hwpx"}],
+              "tiers": {"공문": 2, "붙임": 2}}
+        ob = "붙임문서/계획.hwpx"
+        # ② 단계 + 서식 후보에서 고른 서식원 → 통과
+        b, _w = judge_2_기준(T2, c2, 1, [(ob, "결과.hwpx", "a" * 16, "B. 붙임문서")])
+        if b:
+            _bad.append("②단계 서식 입히기가 막혔다 %r" % b[:1])
+        # 서식 후보·골격 밖 서식원 → 막음
+        b, _w = judge_2_기준(T2.replace("결과.hwpx", "엉뚱.hwpx"), c2, 1, [(ob, "엉뚱.hwpx", "b" * 16, "B. 붙임문서")])
+        if not any("서식 후보에도" in x for x in b):
+            _bad.append("서식 후보 밖 서식원을 안 막는다")
+        # ① 단계인데 서식 입히기 → 막음 · 사용자 예외면 ⚠
+        c1 = dict(c2, tiers={"공문": 1, "붙임": 1})
+        b, _w = judge_2_기준(T2, c1, 1, [(ob, "결과.hwpx", "a" * 16, "B. 붙임문서")])
+        if not any("①단계" in x for x in b):
+            _bad.append("①단계인데 서식 입히기를 안 막는다")
+        b, _w = judge_2_기준(T2, c1, 1, [(ob, "결과.hwpx", "a" * 16, "B. 붙임문서")], allow_out=True)
+        if any("①단계" in x for x in b) or not any("①단계" in x for x in _w):
+            _bad.append("①단계 서식 입히기 — 사용자 예외면 ⚠")
+        # 3.2 전 pick(단계 없음) + 서식 입히기 → 막음
+        b, _w = judge_2_기준(T2, dict(c2, tiers={}, style=[]), 1, [(ob, "결과.hwpx", "a" * 16, "B. 붙임문서")])
+        if not any("3.2 전" in x for x in b):
+            _bad.append("옛 2-후보.txt 로 서식 입히기를 안 막는다")
+        # ②단계에서 다른 종류 문서를 복제해 고침 → 3.2 시행 뒤 ❌ · 전 ⚠ · 기본 골격 복제는 ③에서 통과
+        b, _w = judge_2_기준(T2, c2, 1, [(ob, "결과.hwpx", "a" * 16, None)], since32=True)
+        if not any("서식 입히기로 짓는다" in x for x in b):
+            _bad.append("②단계 다른 종류 복제를 안 막는다")
+        b, _w = judge_2_기준(T2, c2, 1, [(ob, "결과.hwpx", "a" * 16, None)], since32=False)
+        if any("서식 입히기로 짓는다" in x for x in b) or not any("서식 입히기로 짓는다" in x for x in _w):
+            _bad.append("3.2 전 배턴의 다른 종류 복제는 ⚠")
+        if sk:
+            c3 = dict(c2, tiers={"공문": 3, "붙임": 3}, style=[])
+            b, _w = judge_2_기준(T2.replace("`가/붙임문서/결과.hwpx`", "plan-chapters.hwpx"), c3, 1,
+                                 [(ob, "plan-chapters.hwpx", sk, None)], since32=True)
+            if any("서식 입히기로 짓는다" in x for x in b):
+                _bad.append("③단계 기본 골격 복제가 막혔다")
+        # 2-후보.txt 단계·서식지문 왕복
+        pc = parse_candidates("<!-- pick · 2026-12-12 10:00 · 가 · 1-원고.md rev 2 -->\n단계 — 공문 ①단계 · 붙임 ②단계\n"
+                              "서식지문 %s 붙임 가/붙임문서/결과.hwpx\n" % ("c" * 16))
+        if not pc or pc["tiers"] != {"공문": 1, "붙임": 2} or pc["style"][0]["kind"] != "붙임":
+            _bad.append("2-후보.txt 단계·서식지문 왕복 %r" % (pc and (pc.get("tiers"), pc.get("style"))))
+        # 원고 판정 — 표준 구성 선택 장은 빼도 알리지 않고, 필수 장은 「표준 구성의 필수 장」으로 알린다
+        sm = ("<!-- 구성 대조 칸: 붙임 · Ⅰ. 개요 | 붙임 · Ⅳ. 향후 일정 -->\n"
+              "<!-- 표준 구성 칸: 필수=붙임 · Ⅰ. 개요 ; 선택=붙임 · Ⅳ. 향후 일정 -->\n<!-- 기준본 없음 · 기본 골격 -->\n")
+        md = ("## 구성 대조\n| 기준본 장 | 원고 장 | 판정 | 사유 |\n|---|---|---|---|\n"
+              "| 붙임 · Ⅰ. 개요 | Ⅰ. 개요 | 같음 | |\n| 붙임 · Ⅳ. 향후 일정 | — | 뺌 | 1회성 행사 |\n")
+        b, w = _S.judge(md, sm)
+        if b or any("뺐다" in x for x in w):
+            _bad.append("선택 장을 빼면 알린다 %r" % (b + w)[:1])
+        b, w = _S.judge(md.replace("| Ⅰ. 개요 | 같음 | |", "| — | 뺌 | 자료 없음 |"), sm)
+        if not any("필수 장" in x for x in w):
+            _bad.append("표준 구성 필수 장을 빼도 안 알린다")
+        if _S.outline_for({"계획", "변경"})[0] != "변경" or _S.outline_for(set())[0] != "기타":
+            _bad.append("유형 표준 구성 고르기")
+        # 자동 교정 — 공문 첫 문단 날짜를 고정폭으로 고쳐도 머리표(run)가 남는다
+        from lxml import etree as _ET
+        import hwpx as _HX
+        _p = _ET.fromstring('<hp:p xmlns:hp="%s" id="1"><hp:run charPrIDRef="1"><hp:secPr/></hp:run>'
+                            '<hp:run charPrIDRef="1"><hp:tbl/><hp:t>1. 관련: 가과-1(2026. 5. 2.)</hp:t></hp:run></hp:p>'
+                            % _HX.HP)
+        if not _HX._fix_in_place(_p, _HX._fixdate) or _p.find(".//{%s}tbl" % _HX.HP) is None \
+                or "2026.　5.　2." not in _HX.raw(_p):
+            _bad.append("자동 교정이 머리표를 지우거나 날짜를 못 고친다 %r" % _HX.raw(_p))
+    except Exception as e:                          # noqa: BLE001
+        _bad.append("시험을 못 돌렸다 — %s: %s" % (type(e).__name__, e))
+    (fail if _bad else ok).append(
+        "3.2 연동 — 게이트 ② 서식 입히기(②통과·후보 밖·①단계·사용자 예외·옛 pick·다른 종류 복제 시행 전후·③ 골격) · "
+        "2-후보.txt 단계 왕복 · 표준 구성 선택/필수 장 · 유형 고르기 · 자동 교정이 머리표를 지키나"
+        + (" — " + " · ".join(_bad) if _bad else ""))
+    _selftest_32b(ok, fail, warn)
+
+
+def _selftest_32b(ok, fail, warn):
+    """3.2 보완 — 공문 요지 점검(막지 않음 · 판단할 자리 · 빠진 요지 · 예산표 · 판단 표) · 표 칸(금액 오른쪽 · 수량은 서식원대로 ·
+    모자란 폭은 모자란 칸에) · 원고 기호 폭에 맞춘 내어쓰기."""
+    _bad = []
+    try:
+        import study as _S
+        att = ("\n## B. 붙임문서\n시험 계획(안)\nⅠ. 개요\n1. 일시: 2026. 12. 9.(수) 13:00\nⅡ. 소요예산\n1. 소요예산: 금3,000,000원\n"
+               "| 비목 | 산출 내역 | 금액(원) |\n|---|---|---|\n| 운영비 | 100,000원 × 5시간 × 6명 | 3,000,000 |\n")
+        good = ("## A. 공문\n제목: 「○○ 2기」 평가위원회 개최 결과보고\n"
+                "1. 관련: 가과-1874(2026.　8.　19.) 「○○ 2기」 평가위원회 개최 계획(안)\n"
+                "2. 위 호와 관련하여, 「○○ 2기」 평가위원회 개최 결과를 다음과 같이 보고합니다.\n"
+                "  가. 일시: 2026.　12.　9.(수) 13:00 ~ 18:00\n  나. 장소: ○○관 1층 회의실\n"
+                "  다. 참석: 외부 평가위원 6명\n  라. 집행금액: 금3,000,000원(금삼백만원)\n"
+                "| 비목 | 산출 내역 | 금액(원) |\n|---|---|---|\n| 운영비 | 100,000원 × 5시간 × 6명 | 3,000,000 |\n"
+                "붙임  평가위원회 참석 명단 1부.  끝.\n") + att
+        b, w = _S.gongmun_brief(good)
+        if b or w:
+            _bad.append("요지만 쓴 공문에 알림 %r" % (b + w)[:1])
+        rel6 = "1. 관련\n" + "".join("  %s. 가과-%d(2026.　5.　2.) 「○○」 안내\n" % (k, i) for i, k in enumerate("가나다라마바"))
+        long_ = good.replace("1. 관련: 가과-1874(2026.　8.　19.) 「○○ 2기」 평가위원회 개최 계획(안)\n", rel6) \
+                    .replace("  다. 참석: 외부 평가위원 6명\n",
+                             "  다. 안건: 참여자 제재 여부, 단계 평가 이의신청, 부적정 집행 처리로 하며, 안건별 대상과 내용은 회의 전날 확정하여 상정\n")
+        b, w = _S.gongmun_brief(long_)
+        if b:
+            _bad.append("공문 요지 점검이 막았다 — 막지 않아야 한다 %r" % b[:1])
+        if not any("판단할 자리" in x and "관련」 6건" in x and "로 하며" in x for x in w):
+            _bad.append("관련 6건·해설을 판단할 자리로 안 알린다 %r" % w[:1])
+        J = ("\n## 요지 판단\n| 자리 | 판단 | 사유 |\n|---|---|---|\n| 관련 다. 엉뚱한 근거 문서 | 붙임으로 | 안건 근거 |\n"
+             "| 다. 안건 확정 절차 | 뺌 | 붙임에 있음 |\n")
+        b, w = _S.gongmun_brief(long_ + J)
+        if not any("붙임 절에 안 보인다" in x for x in w) or not any("뺀 것 1건" in x for x in w):
+            _bad.append("판단 표의 「붙임으로」 대조·「뺌」 알림 %r" % w)
+        b, w = _S.gongmun_brief(good.replace("  라. 집행금액: 금3,000,000원(금삼백만원)\n", "").replace(
+            "| 운영비 | 100,000원 × 5시간 × 6명 | 3,000,000 |\n붙임", "붙임").replace(
+            "| 비목 | 산출 내역 | 금액(원) |\n|---|---|---|\n붙임", "붙임"))
+        if not any("빠진 요지" in x and "소요예산" in x for x in w):
+            _bad.append("붙임에 있는 소요예산이 공문에 없는데 안 알린다 %r" % w)
+        b, w = _S.gongmun_brief(good.replace("| 비목 | 산출 내역 | 금액(원) |\n|---|---|---|\n| 운영비 | 100,000원 × 5시간 × 6명 | 3,000,000 |\n붙임", "붙임"))
+        if not any("예산표가 없다" in x and x.startswith("공문") for x in w):
+            _bad.append("공문 소요예산 아래 표가 없는데 안 알린다 %r" % w)
+        if _S.gongmun_brief(good.replace("  라. 집행금액: 금3,000,000원(금삼백만원)\n", "  라. 소요예산: 없음(외부 지원)\n")
+                            .replace(att, ""))[1]:
+            _bad.append("「소요예산: 없음」을 표 없음으로 잡았다")
+        if _S.gongmun_brief("## B. 붙임문서\n□ 목적: 가\n") != ([], []):
+            _bad.append("공문 절이 없는데 판정했다")
+        if _S.wonko_size(long_ + J)["공문"] != _S.wonko_size(long_)["공문"]:
+            _bad.append("「요지 판단」 표를 공문 분량으로 셌다")
+        # 표 칸 — 금액은 수 · 수량은 「수량」 · 모자란 폭은 글 칸이 받는다
+        import compose as _C
+        if _C._col_role([["200,000"], ["3,000"]]) != "수" or _C._col_role([["16명"], ["4건"]]) != "수량" \
+                or _C._col_role([["1"], ["2"]]) != "짧은 글":
+            _bad.append("칸 쓰임 — 금액·수량·연번")
+
+        class _E:
+            NS = {}
+
+            @staticmethod
+            def _cellw(_s):
+                raise ValueError
+        rows = [[["성명"], ["부적정 내용"], ["카드 잔액(12. 7.)"]],
+                [["가○나"], ["숙박 1박 한도(70,000원) 초과분 정산"], ["2,033"]]]
+        ws = _C._col_widths(_E, [], rows, 30000)
+        if sum(ws) != 30000 or not (ws[1] > ws[2] > ws[0]):
+            _bad.append("표 폭 — 글 칸이 금액 칸보다 좁다 %r" % ws)
+    except Exception as e:                          # noqa: BLE001
+        _bad.append("시험을 못 돌렸다 — %s: %s" % (type(e).__name__, e))
+    (fail if _bad else ok).append(
+        "3.2 보완 — 공문 요지(막지 않음 · 판단할 자리 · 판단 표 대조·뺌 · 빠진 소요예산 · 예산표 없음 · 「없음」은 뺌 · 판단 표는 분량 밖) · "
+        "칸 쓰임(금액·수량·연번) · 표 폭은 모자란 칸에" + (" — " + " · ".join(_bad) if _bad else ""))
 
 
 def _selftest_301(ok, fail, warn):

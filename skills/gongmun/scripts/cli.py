@@ -858,14 +858,23 @@ def cmd_pick(root, args):
     if not c["upper"] and r0.get("seq") and "-" in (r0.get("seq") or ""):
         out("상위 결재  ⚠ 하위 결재인데 기결재 상위 폴더를 못 찾았다 — 상위가 아직 미결재인가")
     shown = 0
+    style = filing.style_candidates(task, root, c)
+    tr = filing.tiers(c, style)
+    out("단계   공문 %s단계 · 붙임 %s단계   (① 복제 · ② 서식 입히기 — 기관의 다른 결재본 모양 · ③ 서식 입히기 — 기본 골격)"
+        % (filing.TIER_MARK[tr["공문"]], filing.TIER_MARK[tr["붙임"]]))
     for kind in ("공문", "붙임"):
         xs = [x for x in c["rows"] if x["kind"] == kind]
         out("")
-        out("── %s 후보 %d건" % (kind, len(xs)))
-        if not xs:
+        out("── %s 후보 %d건 — %s단계 %s" % (kind, len(xs), filing.TIER_MARK[tr[kind]], filing.TIER_NOTE[tr[kind]]))
+        if tr[kind] == 2:
+            out("  서식 후보 — 겉모습만 빌린다. 글·구성은 원고에서 (BUILDS 에 compose=\"<원고 절 머리>\" · ④ §2.1)")
+            for x in style.get(kind, []):
+                out("    서식  %s  %s  [%s]" % (pad("%s·%s" % (x["year"] or "연도?", x["no"] or "번호 없음"), 15),
+                                            x["rel"], x["fp"] or "지문 안 잼"))
+        elif tr[kind] == 3:
             sk = filing.skeleton_dirs().get(kind)
-            out("  (기결재 과업 어디에도 없다) → 기본 골격 %s  [기결재본이 생기면 그것으로 다시 짓는다 · ② §1-2 · ㉞]"
-                % (sk or "없음"))
+            out("  기관 결재본이 없다 → 기본 골격 %s 에 서식 입히기  [결재본을 `bring` 으로 들이면 ①② · ㉞]" % (sk or "없음"))
+        if not xs:
             continue
         out("  순위  %s %s 문단 표   경로" % (pad("연도·번호", 15), pad("표시", 18)))
         for x in (xs if show_all else xs[:10]):
@@ -890,7 +899,7 @@ def cmd_pick(root, args):
         out("")
         out("(--보기 — `2-후보.txt` 는 남기지 않았다)")
     elif r0.get("state") == "미결재" and r0.get("kind") == "결재건":
-        p = filing.write_candidates(task, root, c)
+        p = filing.write_candidates(task, root, c, style=style)
         out("")
         out("남김 — `%s`" % os.path.relpath(p, root))
     out("")
@@ -1748,6 +1757,12 @@ def cmd_build(root, args):
             out("   ① 기준본 장을 살려 쓴다 — 「같음」·「바꿈」으로(자료가 없는 수치·날짜만 비운다). 더할 내용은 기존 장 안에")
             out("   ② 구성을 바꿔야 하면 — 원고와 「구성 대조」를 사용자에게 보이고 `confirm`")
             return 1
+    # ★ 3.2 — 확인 없이 지어도 ⑤ⓐ 원고 검사는 건너뛰지 못한다. confirm 은 ⑤ⓐ 를 요구하는데
+    #   `--unconfirmed` 길은 보지 않아, 「묻지 말고 끝까지」에서 원고 검사 없이 지을 수 있었다
+    if _st == "없음" and _s31 and filing.verify_a_state(task) != "됨":
+        out("❌ 빌드를 멈춘다 — 확인 없이 지어도 ⑤ⓐ 원고 검사는 지금 원고로 돌려야 한다 (① §7).")
+        out("   `verify \"%s\"` → 걸린 것(❌)을 고친 뒤 다시 build" % (q or rows[0]["rel"]))
+        return 1
     if _st == "없음":
         proof.add(task, "skip", {"step": "원고 확인", "words": unconf.strip()})
         out("⚠ 원고 확인 없이 짓는다 — 사용자 말: 「%s」 (장부에 남았다)" % unconf.strip())
@@ -1796,7 +1811,14 @@ def cmd_build(root, args):
         return 0
     for r in results:
         out("빌드 ✅ %s → %s ({:,}바이트, sha %s)".format(r["bytes"]) % (r["source"], r["output"], r["sha"]))
-        if r["entries_diff"]:
+        if r.get("compose"):
+            out("   서식 입히기 — 원고 「%s」 절을 서식원 모양으로 새로 지었다" % r["compose"])
+            for x in r.get("compose_report") or []:
+                out("     · %s" % x)
+            if r.get("frame_notice"):
+                out("   ⚠ 서식원의 틀 글이 그대로다 — 이 문서에 맞는지 본다: %s"
+                    % " · ".join(x[:24] for x in r["frame_notice"][:6]))
+        elif r["entries_diff"]:
             out("   ⚠ 엔트리 차이: %s" % r["entries_diff"])
     stray = buildmod.stray_sources(task, root)
     if stray:
@@ -1818,7 +1840,8 @@ def cmd_build(root, args):
     proof.add(task, "build", {"files": [r_["output"] for r_ in results], "judge_rev": _rev, "judge_key": _jk, "after_pass": _after,
                               "counted": _counted, "n": _n + (1 if _counted else 0), "script": _script,
                               "again": (again or "").strip() or None, "cfp": _cf, "env": _env,
-                              "received": {r_["output"]: r_["sha"] for r_ in results if r_.get("copy")}})
+                              "received": {r_["output"]: r_["sha"] for r_ in results if r_.get("copy")},
+                              "compose": {r_["output"]: r_["source"] for r_ in results if r_.get("compose")}})
     # ★ 같은 스크립트인데 내용이 다르면 알린다 — 무엇이 달랐는지(자리) 함께 (2.32.1 시험: PC 를 바꿔 지으니 ③~⑦ 이 낡았다)
     if _prev and _prev.get("script") == _script and _prev.get("cfp"):
         _diff = [o for o, v in _cf.items() if _prev["cfp"].get(o) and _prev["cfp"][o] != v]
@@ -2005,6 +2028,8 @@ def cmd_verify(root, args):
     #      **우회로**를 내가 만들어 놓은 것을 리뷰에서 찾았다 (도면 0 §3-①의 함정).
     _a = [("원고 ⓐ 붙임 줄 ↔ `붙임문서/`", ["annex", md, os.path.join(rows[0]["path"], "붙임문서")]),
           ("원고 ⓐ 요일 정합", ["weekday", md]),
+          # ★ 3.2 — 공문 요지 점검(판단 거리 · 빠진 요지 · 예산표). 막지 않는다 — 걸린 자리를 원고와 함께 사용자에게 보인다
+          ("원고 ⓐ 공문 요지 (판단할 자리 · 빠진 요지 · 소요예산 표)", ["brief", md]),
           ("원고 ⓐ 고유값", ["uniq", md])]
     # ★ ⓒ 근거 대조 (2026-11-08) — 「1. 관련」만이 아니라 공문·붙임 **전체**의 법령·규정 인용을
     #   원문과 맞댄다. 산출물이 없으면 원고를 잰다. 판정 칸은 `_작업/5-근거.md` 에 남고
@@ -2138,13 +2163,21 @@ def cmd_study(root, args):
     baton.ensure(task)
     p, n = stmod.write(task, root, out=out)
     out("과업 %s" % rows[0]["rel"])
-    if not n:
-        out("기준본 없음 — 기결재 과업 어디에도 후보가 없다. 기본 골격으로 짓는다 (② §1-2)")
-        out("  ★ 받아 둔 결재본이 있으면 먼저 들인다 — `bring <결재본.hwpx> --business … --project … --no … --date …` (setup ③) → `study` 다시")
-        out("    다운로드·임시 폴더에 둔 결재본은 읽지 않는다. 그대로 지으면 이 기관의 구성·분량이 아니라 기본 골격을 닮는다")
-        out("→ `_작업/%s` · 원고에는 `구성 대조: 기준본 없음 — 기본 골격` 한 줄" % stmod.NAME)
-        return 0
     t = io.open(p, encoding="utf-8").read()
+    _tl = next((ln for ln in t.splitlines() if ln.startswith("단계 — ")), "")
+    if _tl:
+        out(_tl)
+    if not n:
+        keys = stmod.study_keys(t)
+        out("같은 종류 결재본이 없다 — **서식 입히기**로 짓는다. 구성은 유형 표준 구성(%d장), 서식은 %s"
+            % (len(keys), "기본 골격" if stmod.NONE_RE.search(t) else "기관의 다른 결재본(서식 후보)"))
+        if stmod.NONE_RE.search(t):
+            out("  ★ 받아 둔 결재본이 있으면 먼저 들인다 — `bring <결재본.hwpx> --business … --project … --no … --date …` (setup ③) → `study` 다시")
+            out("    다운로드·임시 폴더에 둔 결재본은 읽지 않는다. 그대로 지으면 이 기관의 구성·분량이 아니라 기본 골격을 닮는다")
+        out("→ `_작업/%s` — **끝까지 읽고** 원고를 쓴다. 원고에 둘 절 — `## 구성 대조`(표준 구성 %d장 빠짐없이 · 같음이 아니면 사유)%s"
+            % (stmod.NAME, len(keys), "" if stmod.NONE_RE.search(t) else " · `## 기준본에서 읽은 것`(서식원의 쓰는 방식 세 줄 이상)"))
+        out("  짓기는 BUILDS 에 compose=\"<원고 절 머리>\" — 서식원 모양에 원고를 얹는다. 서식원 글이 남으면 빌드가 멈춘다 (④ §2.1)")
+        return 0
     for ln in t.splitlines():
         if ln.startswith("| 공문 ") or ln.startswith("| 붙임"):
             if "| 기준본 장 |" in ln or ln.count("|") > 8:
@@ -2428,6 +2461,8 @@ def cmd_confirm(root, args):
         out("   `study \"%s\"` → 원고에 두 절을 채우고, 원고와 함께 「구성 대조」 표를 사용자에게 보인 뒤 다시 confirm"
             % (args[0]))
         return 1
+    # ★ 3.2 — 공문 요지 점검은 막지 않는다(필요한 내용이 기계식으로 빠지면 안 된다). 판단 거리를 확인 때 함께 보인다
+    _w = _w + filing.judge_간결(task)[1]
     # ★ 3.1 — ⑤ⓐ 원고 검사를 지금 원고로 돌렸나. 실제 세션 시험에서 원고를 쓰고 ⓐ 없이 바로 보였다(건너뛴 단계)
     _va = filing.verify_a_state(task)
     if _va != "됨" and filing._since(task, "1-원고.md", "3.1"):

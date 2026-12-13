@@ -88,11 +88,11 @@ def txt(t):
 - **`textColor`가 검정이 아닌 charPr이 섞여 있다.** 강조·플레이스홀더용 id를 템플릿으로 고르면 본문 전체가 그 색이 된다. 고르기 전에 색을 확인한다
 - 원본에 없는 크기가 필요하면 **기존 charPr을 deepcopy해 `height`만 바꾼 쌍둥이를 추가**한다(`E.derive_charpr`)
 
-**글자폭 계산 — 전각 1.0 / 반각 0.5** (실측 확정). **고정폭 빈칸(`fwSpace`)은 전각이므로 1.0**이다.
+**글자폭 계산 — 전각 1.0 / 반각 0.5** (실측 확정). **고정폭 빈칸(`fwSpace`, 엔진 모델 U+3000)은 0.25** — 이름이 「전각 공백」이어도 한글의 고정폭 빈칸은 전각이 아니다(렌더 실측 12pt 4px · 일반 빈칸 8px · 한글 2020·2024 두 판 ±2px, `hwpx.em_of`). 3.2 전까지 여기와 `ems()` 가 1.0 으로 세어 「일　　시」 같은 이름표 폭을 네 배로 잡았다.
 
 ```python
 import unicodedata
-def ems(t): return sum(1.0 if unicodedata.east_asian_width(c) in ("W","F") else 0.5 for c in t)
+def ems(t): return sum(0.25 if c=="\u3000" else 1.0 if unicodedata.east_asian_width(c) in ("W","F") else 0.5 for c in t)
 필요폭 = ems(txt) * height * (ratio/100) * (1 + spacing/100)
 ```
 

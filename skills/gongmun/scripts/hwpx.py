@@ -211,12 +211,15 @@ def settext_fw(t, s):
          그래서 일반 빈칸 1개 간격은 고정폭 빈칸 **2개**다. 양쪽 정렬에서 늘어나지 않는 것이 고정폭의 쓸모다"""
     # 2026-09-24: "\n" 도 <hp:lineBreak/> (Shift+Enter) 로 되살린다. txt() 가 lineBreak 를 "\n" 으로 읽으므로
     #   읽고 다시 쓸 때 손으로 나눈 줄이 raw 개행으로 깨지지 않는다 (② §4 규칙 3, ⑥ §6-9).
+    # \u2605 3.2: "\t" \ub3c4 <hp:tab/> \ub85c \ub418\uc0b4\ub9b0\ub2e4. txt() \uac00 \ud0ed\uc744 "\t" \ub85c \uc77d\ub294\ub370 \uc4f8 \ub54c \uae00\uc790 \uadf8\ub300\ub85c \ub0a8\uaca8
+    #   \uc77d\uace0 \ub2e4\uc2dc \uc4f0\ub294 \ubb38\ub2e8(autofix\u00b7set_para)\ub9c8\ub2e4 \ud0ed\uc774 \ub0a0 \uae00\uc790\uac00 \ub418\uc5b4 \uc904\ub9de\ucda4\uc774 \uae68\uc84c\ub2e4. \uc6d0\ub798 \ud0ed\uc758 \uc18d\uc131(\ub108\ube44\u00b7\ucc44\uc6c0\u00b7\uc885\ub958)\uc744 \uc787\ub294\ub2e4
+    tab_attr = next((dict(c.attrib) for c in t if etree.QName(c).localname == "tab"), None)
     for c in list(t): t.remove(c)
-    parts = re.split("([\u3000\n])", s or "")
+    parts = re.split("([\u3000\n\t])", s or "")
     t.text = parts[0] or None
     for i in range(1, len(parts), 2):
-        tag = "fwSpace" if parts[i] == "\u3000" else "lineBreak"
-        e = etree.SubElement(t, Q(tag)); e.tail = parts[i + 1] or None
+        tag = {"\u3000": "fwSpace", "\n": "lineBreak", "\t": "tab"}[parts[i]]
+        e = etree.SubElement(t, Q(tag), **(tab_attr or {}) if tag == "tab" else {}); e.tail = parts[i + 1] or None
 
 
 def raw(p):
@@ -393,6 +396,26 @@ def set_cell_text(tc, text, fw=True):
     for p in tc.find("hp:subList", NS).findall("hp:p", NS): strip_ls(p)
 
 
+def replace_text(old, new, count=None):
+    """문서 전체(본문·표 칸)에서 `old` 글을 `new` 로 — 글 조각(hp:t) 하나 안에 있는 것만.
+
+    ★ 3.2 — 서식 입히기 뒤 남은 틀 칸(기관명 자리 · 표지 날짜)을 표 번호 없이 고칠 때 쓴다.
+      한 군데도 못 찾으면 멈춘다(R2 — 조용한 헛손질을 막는다). 돌려주는 값: 바꾼 조각 수
+    """
+    _need()
+    n = 0
+    for t in list(sroot.iter(Q("t"))):
+        s = txt(t)
+        if old in s:
+            settext_fw(t, s.replace(old, new))
+            n += 1
+            if count and n >= count:
+                break
+    if not n:
+        raise KeyError("replace_text — %r 를 못 찾았다 (글 조각 하나 안에 통째로 있어야 한다)" % old)
+    return n
+
+
 def clone_para(tpl, text=None):
     """문단 복제. ★ deepcopy 직후 반드시 strip_fields (R11)"""
     p = copy.deepcopy(tpl); strip_ls(p); strip_fields(p); p.set("id", newid())
@@ -465,8 +488,10 @@ def drop(idxs):
 
 # ── 셀 폭 계산 (ref-spec §1·§4) ─────────────────────────────
 def ems(t):
-    """전각 1.0 / 반각 0.5 — 실측 확정. 전부 1.0으로 세면 숫자 셀에서 과검출된다"""
-    return sum(1.0 if unicodedata.east_asian_width(c) in ("W", "F") else 0.5 for c in t)
+    """전각 1.0 / 반각 0.5 — 실측 확정. 전부 1.0으로 세면 숫자 셀에서 과검출된다.
+       ★ 3.2 — U+3000 은 엔진에서 고정폭 빈칸(fwSpace)이다: 0.25 (em_of·settext_fw 실측과 같게). 1.0 으로 세면
+         「일\u3000\u3000시」 같은 이름표 폭을 네 배로 잡아 칸 넘침을 거짓으로 잡았다"""
+    return sum(0.25 if c == "\u3000" else 1.0 if unicodedata.east_asian_width(c) in ("W", "F") else 0.5 for c in t)
 
 
 def fitcheck(tc, text, cpr=None):
@@ -674,12 +699,19 @@ def set_para_bold_label(p, label, rest, lead=""):
     for t in r0.findall("hp:t", NS)[1:]: r0.remove(t)
     t0 = r0.find("hp:t", NS)
     if t0 is None: t0 = etree.SubElement(r0, Q("t"))
-    settext(t0, lead + label)
-    r1 = copy.deepcopy(r0); r1.set("charPrIDRef", plain)   # 뒤 run 은 평문
-    r0.set("charPrIDRef", _bold_id(plain))                 # 앞 run 만 볼드
-    for t in r1.findall("hp:t", NS)[1:]: r1.remove(t)
-    settext(r1.find("hp:t", NS), rest)
-    r0.addnext(r1)
+    # ★ 3.2 — lead(글머리·앞 빈칸)는 **보통 글씨**로 따로 둔다. 전에는 lead + label 을 한 run 에 써 □ 까지 굵었다.
+    #   글은 settext_fw 로 — 고정폭 빈칸·탭·줄바꿈을 요소로 되살린다(settext 는 글자 그대로 남겼다)
+    bare = copy.deepcopy(r0)
+    for c in list(bare):
+        if etree.QName(c).localname != "t":
+            bare.remove(c)                               # 뒤 run 에 secPr·ctrl 이 복제되지 않게
+    segs = ([(lead, plain)] if lead else []) + [(label, _bold_id(plain)), (rest, plain)]
+    settext_fw(t0, segs[0][0]); r0.set("charPrIDRef", segs[0][1])
+    prev = r0
+    for text_, cp in segs[1:]:
+        rn = copy.deepcopy(bare); rn.set("charPrIDRef", cp)
+        settext_fw(rn.find("hp:t", NS), text_)
+        prev.addnext(rn); prev = rn
     p.set("id", newid()); return p
 
 
@@ -760,7 +792,7 @@ def derive_parapr(src_id, left=None, intent=None, align=None, keep_next=None):
 
 #   ★ 2026-11-08 — 기호 글꼴 글머리(❍ = U+F06D 등 사용자 영역 U+F000~F0FF)가 빠져 있어 hang()·자동 교정이
 #     기결재 과업지시서의 ❍ 문단을 통째로 못 봤다. 흔한 기호 글머리를 함께 넣는다
-BULLETS = "-·○◦□▪●◎■◆◇❍•▫\uf06c\uf06d\uf06e\uf06f\uf070\uf071\uf075\uf0a7\uf0a8\uf0d8\uf0fc"
+BULLETS = "-·※○◦□▪●◎■◆◇❍•▫\uf06c\uf06d\uf06e\uf06f\uf070\uf071\uf075\uf0a7\uf0a8\uf0d8\uf0fc"
 _NUM_HEAD = r'(?:[가-힣]\.|[0-9]+\)|[0-9]+\.|\([0-9]+\)|[가-힣]\))'
 _HANG_HEAD = re.compile(r'^([ \u3000]*)((?:' + _NUM_HEAD[3:-1] + r'|[' + re.escape(BULLETS) +
                         r'\uf000-\uf0ff])[ \u3000]*)')
@@ -989,10 +1021,14 @@ def align_hangs(scope="all", k=2, min_len=0, numbered=False, uniform=True, head_
         if not ts:
             continue
         whole = "".join(txt(t) for t in ts)
-        hd = _SYM_BULLET.pattern + ("|" + _NUM_HEAD if numbered else "")
+        # ★ 3.2 — 「-」·「·」·「※」 도 맞춘다(전에는 기호 글머리만 — 넘어간 줄이 왼쪽 끝으로 나간 채 남았다).
+        #   이들 뒤 빈칸은 기관 관행 그대로 두고(고정폭으로 바꾸지 않는다) 내어쓰기 값만 실측 모형으로 맞춘다
+        hd = _SYM_BULLET.pattern + "|[-·※]" + ("|" + _NUM_HEAD if numbered else "")
         if not re.match(r'^[ \u3000]*(?:' + hd + ')', whole) or len(whole.strip()) < min_len:
             continue
         m = re.match(r'^([ \u3000]*)(' + hd + r')([ \u3000]+)(?=\S)', whole)
+        if m and _SYM_BULLET.match(m.group(2)) is None and not (numbered and re.match(_NUM_HEAD, m.group(2))):
+            m = None                                  # 「-」·「·」·「※」 뒤 빈칸은 손대지 않는다
         if m and m.group(3) != "\u3000" * k:
             _replace_span(ts, m.start(3), m.end(3), "\u3000" * k)   # 글머리 뒤 빈칸만 — 조각이 몇으로 갈렸든
         g = _HANG_HEAD.match("".join(txt(t) for t in ts))
@@ -1144,7 +1180,7 @@ def unpad_labels(skip_forms=True):
         s = txt(t)
         if skip_forms and re.search(r'(성\s+명|소\s+속|생년월일)\s*:', s): continue
         ns = MIDLAB.sub(r'\1\2\3\4', PADLAB.sub(r'\1\2\3\4', s))
-        if ns != s: settext(t, ns); n += 1
+        if ns != s: settext_fw(t, ns); n += 1     # ★ 3.2 — 고정폭 빈칸·탭을 요소로 되살린다(settext 는 글자로 남겼다)
     print("라벨 정리 %d" % n); return n
 
 
@@ -1369,6 +1405,23 @@ def is_gongmun():
     return ("수신자" in t and "경유" in t) or "수신자" in t[:400]
 
 
+def _fix_in_place(p, fn):
+    """문단의 글 조각(hp:t)마다 fn 을 적용해 그 조각만 바꾼다 — run·표·조판 부호·글자 모양은 그대로. 바꿨으면 True.
+
+    조각 둘에 걸친 글(드물다)은 고치지 못한다 — 검사가 그 자리를 잡는다."""
+    changed = False
+    for r in p.findall("hp:run", NS):
+        for t in r.findall("hp:t", NS):
+            a = txt(t)
+            b = fn(a)
+            if b != a:
+                settext_fw(t, b)
+                changed = True
+    if changed:
+        strip_ls(p)
+    return changed
+
+
 def autofix_body():
     """저장 직전 본문 문단을 훑어 ⓐ 항목명 벌림을 붙이고 ⓑ 행잉 인덴트를 채운다."""
     _need()
@@ -1386,14 +1439,14 @@ def autofix_body():
         if not t.strip():
             continue
         # ⓐ 벌림 — 「사 업 명:」 → 「사업명:」   ⓒ 날짜 빈칸 → 고정폭
-        fixed = _unspread(t) if _join else t
-        if fixed != t:
+        #   ★ 3.2 — 글 조각(hp:t) 안에서 그 자리만 고친다. 전에는 set_para 로 문단을 통째로 다시 써,
+        #     첫 run 만 남기고 나머지를 지웠다 — 공문 첫 문단의 **머리표(기관명·수신·제목)가 든 run 이 통째로 사라졌고**
+        #     (「1. 관련 …(2026. 5. 2.)」 의 날짜를 고칠 때), 굵은 이름표도 한 모양으로 뭉개졌다
+        if _join and _fix_in_place(p, _unspread):
             n_sp += 1
-        d = _fixdate(fixed) if _gm else fixed
-        if d != fixed:
+        if _gm and _fix_in_place(p, _fixdate):
             n_dt += 1
-        if d != t:
-            set_para(p, d); t = d
+        t = raw(p)
         # ⓑ 행잉 인덴트 — 이미 음수 intent 면 손대지 않는다(사람이 잡아 둔 값 존중)
         if _HANG_HEAD.match(t) and len(t.strip()) >= 40:
             if margin_of(p.get("paraPrIDRef")).get("intent", 0) >= 0:
@@ -1410,9 +1463,8 @@ def autofix_body():
                 t = raw(p)
                 if not t.strip():
                     continue
-                d = _fixdate(t)
-                if d != t:
-                    set_para(p, d); n_dt += 1
+                if _fix_in_place(p, _fixdate):       # ★ 3.2 — 칸 안 굵은 이름표·여러 run 을 지킨다
+                    n_dt += 1
     if n_dt:
         print("  ⚙ 자동 교정 — 공문 날짜 빈칸 %d문단 고정폭으로 (검사 ㉜ · 붙임은 일반 공백)" % n_dt)
     if n_hang:

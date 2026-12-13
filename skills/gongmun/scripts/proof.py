@@ -449,4 +449,9 @@ def disclosures(task):
     for x in j.get("build", []):
         if x.get("again"):
             out.append("서식 통과 뒤 %s번째 빌드 — 사용자 말 「%s」 (%s)" % (x.get("n"), x.get("again"), x.get("at", "")))
+    # ★ 3.2 — 서식 입히기로 지은 산출물은 밝힌다: 같은 종류 결재본이 없어 다른 문서(또는 기본 골격)의 모양만 빌렸다
+    last = (j.get("build") or [{}])[-1]
+    for o, src in sorted((last.get("compose") or {}).items()):
+        out.append("서식 입히기 — `%s` 는 같은 종류 결재본이 없어 `%s` 의 모양에 원고를 얹어 지었다(구성은 유형 표준 구성)"
+                   % (o, src))
     return out

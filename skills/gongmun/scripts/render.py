@@ -423,6 +423,10 @@ def render(path):
                 if not os.path.isdir(img_root):
                     os.makedirs(img_root)
                 to_png(tout)                               # 임시 폴더에서 PNG 로 바꾼 뒤 이름을 붙여 옮긴다
+                if any(re.match(r"p\d+\.bmp$", f) for f in os.listdir(tout)):
+                    # ★ 3.2 — PNG 로 못 바꿨다(Pillow·pymupdf 없음). BMP 는 Read 로 못 열어 「봤다」가 지어내진다
+                    print("  ⚠ 한글 %s: 쪽 이미지가 BMP 로 남았다 — Read 로 열 수 없다. `pip install pillow` 뒤 다시 render "
+                          "(doctor 의 「그림 다루기」 줄)" % label)
                 for f in os.listdir(tout):
                     if re.match(r"p\d+\.(png|bmp)$", f):
                         if f.endswith(".bmp") and os.path.isfile(os.path.join(tout, f[:-4] + ".png")):

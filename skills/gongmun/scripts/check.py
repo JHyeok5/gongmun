@@ -48,6 +48,14 @@ if len(sys.argv) < 2:
     print(__doc__.strip()); sys.exit(2)
 OUT=sys.argv[1]                      # 결과물
 REF=sys.argv[2] if len(sys.argv)>2 else None   # 원본·복제군 (㉔·⑧ 대조용)
+# ★ 3.2 — 서식 입히기(compose)로 지은 산출물인가. 그러면 REF 는 **서식원**(다른 문서)이다 — 글·구성·분량을 맞대지 않고
+#   모양 유래(테두리·표 꼴)만 본다. 분량은 `_작업/1-기준본.md` 의 기준(기관 분포·기본 선)으로 잰다
+try:
+    sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+    import compose as _CMP
+    _COMP = _CMP.info(OUT) if len(sys.argv) > 1 else None
+except Exception:
+    _CMP, _COMP = None, None
 
 # ㊴ 열리는가 · 변경추적이 남았는가 — **가장 먼저**. 여기서 걸리면 아래가 전부 무의미하다.
 #    잠긴 문서는 zip 읽기에서 죽어 traceback 만 남았다. 이유를 말하고 멈춘다 (회차 A-4).
@@ -137,6 +145,16 @@ if "Preview/PrvText.txt" in z.namelist():
     bd=nrm("".join(txt(y) for y in s.iter(Q("t"))))[:200]
     if pv and pv not in bd:
         print("⑮ ❌ Preview 불일치 — 탐색기·미리보기에 다른 문서가 보인다\n     Prv : %s\n     본문: %s"%(pv,bd[:40]))
+# ⑮-2 미리보기 그림 — 복제원의 그림이 그대로면 탐색기·한글 미리보기에 옛 결재본이 보인다 (3.2).
+#   빌드는 흰 그림으로 바꾼다(pack.blank_png). 본문이 바뀌었는데 그림이 복제원과 같으면 알린다
+if REF and os.path.isfile(REF) and "Preview/PrvImage.png" in z.namelist():
+    try:
+        _rz=zipfile.ZipFile(REF)
+        if ("Preview/PrvImage.png" in _rz.namelist() and _rz.read("Preview/PrvImage.png")==z.read("Preview/PrvImage.png")
+                and _rz.read("Contents/section0.xml")!=z.read("Contents/section0.xml")):
+            print("⑮ ⚠ 미리보기 그림이 복제원 것 그대로 — 탐색기·한글 미리보기에 옛 결재본이 보인다. build 로 다시 짓는다(흰 그림으로 바뀐다)")
+    except Exception:
+        pass
 
 # ① 표 무결성 — REF(복제원)가 있으면 같은 결함이 원본에도 있는지 대조한다.
 #   기결재 복제원의 머리표가 폭합 불일치를 품은 채 저장되는 일이 실제로 있다 (모집 계획 실측).
@@ -172,7 +190,7 @@ for ti,m in enumerate(_iss):
 
 # ⑨ SQUEEZE 압축 초과 (ref-spec §4)
 CP={c.get("id"):c for c in h.iter(QH("charPr"))}
-def ems(t): return sum(1.0 if unicodedata.east_asian_width(c) in ("W","F") else 0.5 for c in t)
+def ems(t): return sum(0.25 if c=="\u3000" else 1.0 if unicodedata.east_asian_width(c) in ("W","F") else 0.5 for c in t)   # ★ 3.2 — 고정폭 빈칸 0.25(실측)
 err=warn=0
 for tc in s.iter(Q("tc")):
     sub=tc.find("hp:subList",NS)
@@ -615,6 +633,9 @@ if ki is not None:
         print("⑳ ❌ 「1. 관련」 항목형인데 근거가 1건 — 콜론형으로 (① §5-2)")
     else:
         print("⑳ 관련 근거 %d건 · %s ✅"%(n if n else 1,"콜론형" if colon else "항목형"))
+    # ★ 3.2 — 관련을 너무 많이 잡는다(현장 사용 보고). 건마다 이 결재를 낳은 문서인지 판단하게 알린다 — 막지 않는다(원고 단계 ⑤ⓐ 「공문 요지」)
+    if n >= 4:
+        print("⑳ ⚠ 「1. 관련」 %d건 — 건마다 이 결재를 낳은 문서인지 판단했는가(원고 「요지 판단」). 안건별 근거는 붙임 근거 칸에 둘 수 있다 (⓪ §6-4)"%n)
 
 # ㉑ 날짜 표기 일관성 · 요일 정합 (① §5-2 · ⑤ §1-5)
 W="월화수목금토일"
@@ -688,9 +709,17 @@ try:
     if not REF: raise ValueError("REF 없음")
     A, B = zipfile.ZipFile(REF), zipfile.ZipFile(OUT)
     only = {i.filename for i in A.infolist()} ^ {i.filename for i in B.infolist()}
+    _24skip = ()
+    if _COMP:
+        # 서식 입히기는 첫 구역만 짓고 둘째 구역부터 뺀다 · 문서 정보(content.hpf)를 비운다 — 그 둘은 차이가 정상이다
+        _gone = {n for n in only if re.match(r"Contents/section[1-9]\d*\.xml$", n) and n in A.namelist()}
+        if _gone: print("㉔ 서식 입히기 — 서식원의 둘째 구역부터 뺐다 (%s)" % " · ".join(sorted(_gone)))
+        only -= _gone
+        _24skip = ("Contents/content.hpf",)
     if only: print("㉔ ❌ 엔트리 차이:", only)
     for n in ("META-INF/container.xml","Contents/content.hpf","META-INF/manifest.xml",
               "version.xml","settings.xml"):
+        if n in _24skip: continue
         try:
             if A.read(n) != B.read(n):
                 print("㉔ ❌ 본문 외 파일이 다르다: %s (%d → %d바이트)"%(n,len(A.read(n)),len(B.read(n))))
@@ -1408,7 +1437,7 @@ for _p in s.iter(Q("p")):
 for _ch, _c in _seen48.items():
     _n48 += _c
     #   ★ 상세 줄은 수치로 끝내지 않는다 — 게이트가 줄 끝 수치를 읽는다 (도면 1 §5 규칙 1)
-    print("㊽ ⚠ 편람 밖 항목 기호 %r — 편람 위계는 `□ ○ - ·` 다 (쓰인 곳은 아래 요약)" % _ch)
+    print("㊽ ⚠ 편람 밖 항목 기호 %r — 편람의 항목 기호는 `1. 가. 1) 가) (1) (가)` · 필요하면 `□ ○ - ㆍ` 다 (쓰인 곳은 아래 요약)" % _ch)
 print("㊽ 편람 밖 항목 기호 %d건" % _n48)
 
 # ㊾ 표 배경 ↔ 글자색 대비
@@ -1868,19 +1897,46 @@ print("㉝ 머리글 넘침 %d건" % _n33)
 #   ★ 기본 골격(자리표뿐)이 복제원이면 맞대지 않는다.
 import study as _STU
 _n_l = 0
-if REF and os.path.isfile(REF) and "assets/skeleton" not in REF.replace("\\", "/"):
+#   ★ 3.2 — 골격은 **내용으로**도 알아본다(㉞ 의 `_skel` 과 같은 판정). 에이전트가 골격을 `_작업/_구/` 로 떠 오면
+#     경로로는 못 알아봐, 자리표뿐인 골격과 맞대 거짓 ❌ 를 내고 `allow ⓛ` 로 검사가 꺼졌다
+if _COMP:
+    # ★ 3.2 서식 입히기 — 서식원은 다른 문서라 맞대지 않는다. 1-기준본.md 의 분량 기준으로 잰다
+    try:
+        _m_l = _STU.measure(OUT)
+        _base = (_COMP.get("size") or {}).get(_COMP["kind"]) or 0
+        _br, _bd, _wr, _wd = _CMP.SIZE_LIMITS[_COMP["kind"]]
+        if _base >= 80:
+            _rt, _df = _m_l["chars"] / float(_base), _m_l["chars"] - _base
+            print("ⓛ 분량 — 서식 입히기 · 서술 %s자 / 기준 %s자 (`1-기준본.md` · %.2f배) · 문단 %d · 문단 평균 %.0f자"
+                  % (format(_m_l["chars"], ","), format(_base, ","), _rt, _m_l["paras"], _m_l["avg"]))
+            if _rt > _br and _df >= _bd:
+                _n_l = 1
+                print("ⓛ ❌ 기준보다 %.1f배(+%d자) 길다 — 같은 종류 결재본이 없어 어림 기준이지만 크게 넘는다. 원고 덜어내기(① §4-0)부터"
+                      % (_rt, _df))
+            elif _rt > _wr and _df >= _wd:
+                print("ⓛ ⚠ 기준보다 %.1f배(+%d자) 길다 — 늘어난 곳이 꼭 필요한지 본다" % (_rt, _df))
+        else:
+            print("ⓛ 분량 — 서식 입히기 · 서술 %s자 · `1-기준본.md` 에 분량 기준이 없다(`study` 를 다시 돌린다)"
+                  % format(_m_l["chars"], ","))
+    except Exception as _e:
+        print("ⓛ 분량 — 재지 못했다 (%s)" % type(_e).__name__)
+elif REF and os.path.isfile(REF) and not _skel:
     _ll, _bl = _STU.compare(OUT, REF, gongmun=GONGMUN)
     for _x in _ll:
         print(_x)
     _n_l = 1 if _bl else 0
-elif REF and "assets/skeleton" in REF.replace("\\", "/"):
+elif _skel:
     print("ⓛ 분량 — 복제원이 기본 골격(자리표)이라 맞대지 않는다")
     # ★ 기준본이 없어도 공문은 짧아야 한다 — 기준본 없이 걸 수 있는 선 하나(알리기만)
+    #   3.2 — 붙임에도 선을 둔다(전에는 공문만 · 붙임은 상한이 없었다)
     try:
         _m_l = _STU.measure(OUT)
         if GONGMUN and _m_l["chars"] > _STU.GONGMUN_SOFT_MAX:
             print("ⓛ ⚠ 공문 본문 서술이 %d자 — 기준본이 없어도 공문은 %d자 안팎이면 충분하다. 붙임에 둘 것을 공문에 풀지 않았나"
                   % (_m_l["chars"], _STU.GONGMUN_SOFT_MAX))
+        elif not GONGMUN and _m_l["chars"] > _STU.ATTACH_SOFT_MAX:
+            print("ⓛ ⚠ 붙임 서술(표 밖)이 %d자 — 기준본이 없어도 붙임 서술은 %d자 안팎이면 충분하다. 한 줄이면 될 항목을 풀어 쓰지 않았나"
+                  % (_m_l["chars"], _STU.ATTACH_SOFT_MAX))
     except Exception:
         pass
 else:

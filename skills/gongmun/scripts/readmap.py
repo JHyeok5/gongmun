@@ -34,7 +34,8 @@ def kids(el, name):
 
 
 def ems(t):
-    return sum(1.0 if unicodedata.east_asian_width(c) in ("W", "F") else 0.5 for c in t)
+    # ★ 3.2 — U+3000 은 고정폭 빈칸(fwSpace) — 실측 0.25em (hwpx.em_of 와 같게)
+    return sum(0.25 if c == "\u3000" else 1.0 if unicodedata.east_asian_width(c) in ("W", "F") else 0.5 for c in t)
 
 
 class Doc:
@@ -69,7 +70,10 @@ def ptext(p):
             for c in t:
                 # ★ 한글 textpos 는 강제 줄바꿈·탭을 한 글자로 센다. 빼면 뒤 줄이 전부 밀린다
                 #   (실측 2026-09-23 — 사용자가 Shift+Enter 로 나눈 셀에서 줄이 한 글자씩 어긋났다)
-                out.append({"tab": "\t", "lineBreak": "\n"}.get(L(c), ""))
+                # ★ 묶음 빈칸(nbSpace)·고정폭 빈칸(fwSpace, Alt+Space)도 한 글자다 (3.1.2). 버리면 공문 날짜
+                #   「2026.<fw/>1.<fw/>9.」가 「2026.1.9.」로 붙어 보이고, 그 뒤 줄 시작이 날짜마다 두 글자씩 밀린다
+                #   (실측: 공개 문서 194개 문단 — 버리면 62곳에서 마지막 줄 시작이 글 길이를 넘었다 · 한 글자로 세면 3곳)
+                out.append({"tab": "\t", "lineBreak": "\n", "nbSpace": " ", "fwSpace": "　"}.get(L(c), ""))
                 out.append(c.tail or "")
     return "".join(out)
 

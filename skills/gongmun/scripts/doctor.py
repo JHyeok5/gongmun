@@ -31,7 +31,7 @@ import subprocess
 import sys
 
 NEEDED = [("lxml", "hwpx 편집·진단·검사·대조")]
-OPTIONAL = [("PIL", "그림 다루기"), ("openpyxl", "xlsx 읽기")]
+OPTIONAL = [("PIL", "그림 다루기 — 없으면 렌더 쪽 이미지가 BMP 로 남아 미리보기를 못 본다"), ("openpyxl", "xlsx 읽기")]
 
 
 def _has(mod):
@@ -153,8 +153,8 @@ def check(root=".", fix=False):
                 lines.append("  ⚠ %s 기결재 과업 %d곳 — 관찰은 되지만 관행이라고 부르기엔 적다" % (k, v))
     else:
         lines.append("기준본 후보 — 기결재 과업 없음")
-        todo.append("기결재 과업(공문 `.hwpx`)이 하나도 없다 — **막지 않는다.** 기본 골격으로 짓고, "
-                    "결재가 쌓이면 `pick` 이 저절로 후보로 올린다 (② §1-2)")
+        todo.append("기결재 과업(공문 `.hwpx`)이 하나도 없다 — **막지 않는다.** 기본 골격에 서식 입히기(③단계)로 짓고, "
+                    "결재가 쌓이면 `pick` 이 저절로 후보로 올린다 — 같은 종류면 복제(①), 다른 종류면 그 모양을 빌린다(②) (② §1-2)")
     _old = [os.path.join(b_, x) for b_ in _filing.business_dirs(root) for x in _filing.REF
             if os.path.isdir(os.path.join(b_, x))]
     if _old:

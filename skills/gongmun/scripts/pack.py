@@ -162,7 +162,27 @@ def _guard_ref(ref, out):
     print("!" * 68 + "\n", file=sys.stderr)
 
 
-def repack(ref, out, base, header=True, drop_prvimage=False, update_prvtext=True, also=()):
+def blank_png(like=None):
+    """흰 PNG — `like`(원래 PNG 바이트)와 같은 크기. 못 읽으면 210×297. Pillow 없이 만든다 (3.2).
+
+    빌드 산출물의 `Preview/PrvImage.png` 가 **복제원의 그림 그대로** 남아 탐색기·한글 미리보기에 옛 결재본이
+    보였다. 한글 없이는 새 그림을 못 그리므로 흰 그림을 둔다 — 한글이 다음 저장 때 새로 그린다 (1-hwpx §15-4).
+    """
+    import struct
+    import zlib
+    w, h = 210, 297
+    if like and like[:8] == b"\x89PNG\r\n\x1a\n" and like[12:16] == b"IHDR":
+        w, h = struct.unpack(">II", like[16:24])
+        w, h = max(1, min(w, 4000)), max(1, min(h, 4000))
+    row = b"\x00" + b"\xff" * (w * 3)
+
+    def chunk(t, d):
+        return struct.pack(">I", len(d)) + t + d + struct.pack(">I", zlib.crc32(t + d) & 0xFFFFFFFF)
+    return (b"\x89PNG\r\n\x1a\n" + chunk(b"IHDR", struct.pack(">IIBBBBB", w, h, 8, 2, 0, 0, 0))
+            + chunk(b"IDAT", zlib.compress(row * h, 9)) + chunk(b"IEND", b""))
+
+
+def repack(ref, out, base, header=True, drop_prvimage=False, update_prvtext=True, also=(), blank_prvimage=False):
     """원본 zip의 엔트리·압축방식·타임스탬프를 그대로 두고 본문만 교체한다 (ref-pack §1).
 
     ref   원본 `.hwpx` — 엔트리 구성의 정본
@@ -173,8 +193,9 @@ def repack(ref, out, base, header=True, drop_prvimage=False, update_prvtext=True
     _guard_ref(ref, out)
     sec = open(os.path.join(base, *SECTION.split("/")), "rb").read()
     hdr = open(os.path.join(base, *HEADER.split("/")), "rb").read() if header else None
-    keep_prvtext = refs_preview(ref)
-    new_prv = prvtext(sec) if (update_prvtext and keep_prvtext) else None
+    # ★ 3.2 — 미리보기 글은 **있으면 늘** 새 본문으로 바꾼다. 전에는 container.xml 이 Preview 를 가리킬 때만 바꿔,
+    #   가리키지 않는 복제원에서는 옛 문서의 글이 산출물 안에 그대로 남았다(탐색기 미리보기·검색에 옛 글)
+    new_prv = prvtext(sec) if update_prvtext else None
 
     src = zipfile.ZipFile(ref)
     with zipfile.ZipFile(out, "w") as z:
@@ -182,7 +203,9 @@ def repack(ref, out, base, header=True, drop_prvimage=False, update_prvtext=True
             n = i.filename
             if n == PRVIMAGE and drop_prvimage:
                 continue                      # ★ PrvText.txt 는 남긴다 (§1-2)
-            if n == SECTION:
+            if n == PRVIMAGE and blank_prvimage:
+                data = blank_png(src.read(n))  # ★ 3.2 — 복제원의 그림이 미리보기에 남지 않게
+            elif n == SECTION:
                 data = sec
             elif n == HEADER and hdr is not None:
                 data = hdr

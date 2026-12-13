@@ -36,6 +36,14 @@
         dict(source="받은 문서/….hwpx",    output="붙임문서/….hwpx", copy=True),   # 바이트 그대로 · edit 없음
     ]
 
+    # 같은 종류 결재본이 없으면 — **서식 입히기** (3.2). 다른 결재본(또는 기본 골격)의 모양에 원고 절을 얹어 새로 짓는다
+    BUILDS = [
+        dict(source="<서식원>.hwpx", output="붙임문서/….hwpx", compose="B. 붙임문서"),            # edit 은 선택
+        dict(source="<서식원>.hwpx", output="….hwpx", compose="A. 공문", edit=edit_공문, keep=("<기관명>",)),
+    ]
+
+서식 입히기는 서식원의 글을 한 줄도 남기지 않는다 — 남으면 빌드가 멈춘다(`compose.leaks`). 자세한 것은 `compose.py`.
+
 수신 사본은 풀지도 고치지도 않고 **바이트 그대로** 복사한다. 로그에 「수신 사본」으로 남고, 지금 파일이 그 지문과
 같은 동안은 ②「기준」·③ 검사·⑤ 대조·⑥ 렌더 소견·⑦ 독자의 판정 대상에서 빠진다(우리가 쓴 문서가 아니다).
 한 글자라도 고치면 수신 사본이 아니다 — 그때는 보통 산출물로 돌아가 모든 판정을 받는다.
@@ -154,11 +162,13 @@ def _load_specs(task):
     else:
         raise ValueError("%s 에 BUILDS 또는 SOURCE/OUTPUT/edit 이 없다" % SCRIPT)
     for s in specs:
-        for k in ("source", "output") + (() if s.get("copy") else ("edit",)):
+        for k in ("source", "output") + (() if (s.get("copy") or s.get("compose")) else ("edit",)):
             if k not in s:
                 raise ValueError("BUILDS 항목에 %r 가 없다: %r" % (k, {x: s.get(x) for x in ("source", "output")}))
         if s.get("copy") and s.get("edit"):
             raise ValueError("BUILDS 항목이 copy=True 인데 edit 도 있다 — 수신 사본은 고치지 않는다: %r" % s["output"])
+        if s.get("copy") and s.get("compose"):
+            raise ValueError("BUILDS 항목이 copy=True 인데 compose 도 있다 — 수신 사본은 짓지 않는다: %r" % s["output"])
     return specs
 
 
@@ -197,10 +207,31 @@ def run(task, root):
             work = os.path.join(tmp, "work")
             pack.unpack(src, work)
             E.load(work)                                   # id 카운터·캐시 리셋 → 결정적
-            s["edit"](E)
+            report, notice = None, []
+            if s.get("compose"):                           # ★ 3.2 서식 입히기 — 서식원의 모양에 원고 절을 얹어 새로 짓는다
+                import compose as C
+                md = os.path.join(task, "_작업", "1-원고.md")
+                if not os.path.isfile(md):
+                    raise FileNotFoundError("서식 입히기는 원고 절로 짓는다 — `_작업/1-원고.md` 가 없다")
+                sets = C.source_sets(E)                    # 고치기 전에 서식원 글을 적어 둔다(남았는지 볼 잣대)
+                report = C.compose(E, md, s["compose"], out=lambda *_: None)
+            if s.get("edit"):
+                s["edit"](E)
             E.save()
+            if s.get("compose"):
+                block, notice = C.leaks(E, sets, md, s.get("keep", ()))
+                if block:
+                    raise C.ComposeError(
+                        "서식 입히기 — 서식원 글이 %d곳 남았다 (다른 문서의 글이다 · 「%s」):\n%s\n%s"
+                        "  → 원고에 그 글을 쓰거나, edit(E) 에서 이 문서 글로 바꾼다. 이 문서에도 맞는 글(기관명 등)이면\n"
+                        "    BUILDS 항목에 keep=(\"…\",) 로 적는다. 산출물은 쓰지 않았다"
+                        % (len(block), s["output"], "\n".join("     · %s" % b[:60] for b in block[:12]),
+                           "  ※ 자리표(○○ · [ ] · 날짜 뒤 빈 요일 「(  )」)가 든 줄이 있다 — 값을 채운다(요일까지 · keep 으로 넘기지 않는다)\n"
+                           if any(C.PLACEHOLDER.search(b) for b in block) else ""))
             out_tmp = os.path.join(tmp, "out.hwpx")
-            pack.repack(src, out_tmp, work)
+            pack.repack(src, out_tmp, work, blank_prvimage=True)      # ★ 3.2 — 복제원 미리보기 그림을 흰 그림으로
+            if s.get("compose"):
+                C.trim_package(out_tmp)                    # 둘째 구역 · 서식원 문서 정보를 뺀다
             diff = pack.diff_entries(src, out_tmp)
             shutil.copyfile(out_tmp, out_path)             # 덮어쓰기 — 지우기 막힌 환경에서도 된다
             # ★ 쓰고 나서 다시 읽는다 (2026-08-17 사고 — 빌드는 성공했는데 폴더에는 복제원이 남아 있었다).
@@ -213,7 +244,8 @@ def run(task, root):
 
         results.append(dict(source=s["source"], src_path=src, output=s["output"],
                             out_path=out_path, abs_path=os.path.abspath(out_path), sha=_sha(out_path),
-                            bytes=os.path.getsize(out_path), entries_diff=diff))
+                            bytes=os.path.getsize(out_path), entries_diff=diff,
+                            compose=s.get("compose"), compose_report=report, frame_notice=notice))
     return results
 
 
@@ -256,9 +288,19 @@ def log_md(results):
          "| 복제원 | 산출물 | 크기 | sha256(16) | zip 엔트리 |", "|---|---|---:|---|---|"]
     for r in results:
         d = r["entries_diff"]
+        if r.get("compose"):                      # 서식 입히기 — 구역·문서 정보를 바꾸므로 엔트리 차이가 정상이다
+            d = {k: v for k, v in d.items() if not k.startswith(("Contents/section", "Contents/content.hpf"))}
         L.append("| %s | %s | %s | `%s` | %s |" % (
-            r["source"], r["output"], "{:,}".format(r["bytes"]), r["sha"],
+            r["source"] + (" (서식원 — 서식 입히기)" if r.get("compose") else ""), r["output"],
+            "{:,}".format(r["bytes"]), r["sha"],
             "수신 사본 — 바이트 그대로" if r.get("copy") else ("동일 ✅" if not d else "⚠ " + " · ".join(d.keys()))))
+    for r in results:
+        if r.get("compose_report"):
+            L += ["", "**서식 입히기 — %s** (원고 「%s」 절)" % (r["output"], r["compose"])]
+            L += ["- %s" % x for x in r["compose_report"]]
+            if r.get("frame_notice"):
+                L.append("- 서식원의 틀 글이 그대로다(기관명·결재란 등) — 이 문서에 맞는지 본다: "
+                         + " · ".join(x[:24] for x in r["frame_notice"][:8]))
     L += ["", "**놓인 자리** — 아래 경로에 실제로 이 sha 로 놓였는지 확인해야 한다 (2026-08-17 사고).", ""]
     for r in results:
         L.append("- `%s`" % r.get("abs_path", r["out_path"]))

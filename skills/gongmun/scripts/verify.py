@@ -8,6 +8,7 @@
     python3 "${SKILL_DIR}/scripts/verify.py" weekday "<과업>/_작업/1-원고.md"
     python3 "${SKILL_DIR}/scripts/verify.py" compare "<과업>/_작업/1-원고.md" 산출물.hwpx [절이름]
     python3 "${SKILL_DIR}/scripts/verify.py" uniq    "<과업>/_작업/1-원고.md"
+    python3 "${SKILL_DIR}/scripts/verify.py" brief   "<과업>/_작업/1-원고.md"   # 공문 요지 점검(판단할 자리·빠진 요지·소요예산 표)
     python3 "${SKILL_DIR}/scripts/verify.py" cite    "<과업>"          # ⓒ 근거 대조 → _작업/5-근거.md
 
 `compare` 가 ⓑ의 핵심이다 — **원고에 없는데 문서에 있는 줄(`only_doc`)이 0이어야 한다.**
@@ -362,5 +363,12 @@ if __name__ == "__main__":
         sys.exit(cite.run(sys.argv[2]))
     elif cmd == "budget":                     # ⑤ⓓ 공문 ↔ 붙임 예산표 (2026-11-09)
         sys.exit(1 if budget_compare(sys.argv[2]) else 0)
+    elif cmd == "brief":                      # ⑤ⓐ 공문 요지 점검 (3.2) — 본체는 study.gongmun_brief. 막지 않는다
+        import study
+        _b, w = study.gongmun_brief(open(sys.argv[2], encoding="utf-8").read())
+        for x in w:
+            print("   ⚠ %s" % x)
+        print("공문 요지 — 알림 %d건%s (막지 않는다 · 걸린 자리는 원고와 함께 사용자에게 보인다)" % (len(w), "" if w else " ✅"))
+        sys.exit(0)
     else:
-        print("모르는 명령: %s — annex|weekday|compare|uniq|cite|budget" % cmd); sys.exit(2)
+        print("모르는 명령: %s — annex|weekday|compare|uniq|cite|budget|brief" % cmd); sys.exit(2)
