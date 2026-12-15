@@ -1217,21 +1217,6 @@ def is_root(p):
             or _set_marker(os.path.join(p, SET_DIR)))
 
 
-# ★ 2.34 — 작업 폴더는 늘 새로 만든다. 스킬이 스스로 만드는 것 밖의 항목이 있으면 「쓰던 폴더」다
-_TOOL_NAMES = {"_설정.md", "_개선.md", "_사례.md", "결재 목록.md", "설정 마법사.html", "README.md", "_보관", "_배포",
-               "_도면", "_to_delete", "desktop.ini", "Thumbs.db", ".DS_Store"}
-
-
-def foreign_entries(path):
-    """작업 폴더로 쓰려는 자리에 이미 있는 **사용자 항목** 이름들 — 스킬이 만든 것·숨김·잡파일은 뺀다."""
-    try:
-        names = sorted(os.listdir(path))
-    except OSError:
-        return []
-    return [n for n in names if not n.startswith((".", "~$")) and n not in _TOOL_NAMES and n != SET_DIR
-            and n not in REF and not is_junk(n)]
-
-
 def inside(root, path):
     """path 가 root 안(같은 자리 포함)인가 — 대소문자·구분자를 맞춰 본다."""
     return _inside(os.path.abspath(root), os.path.abspath(path))
@@ -1366,6 +1351,20 @@ def find_root(start="."):
     if hit is None:
         hit = bound
     return hit if hit is not None else os.path.abspath(start)
+
+
+def loose_docs(task):
+    """`공문 …` 파일이 없는 결재 건(쓰던 폴더)의 `.hwpx` — 이름으로 공문·붙임을 가른다 → [(종류, 경로)]. 이름은 바꾸지 않는다."""
+    import survey
+    try:
+        names = os.listdir(task)
+    except OSError:
+        return []
+    if any(f.startswith("공문 ") for f in names):         # `공문 …`(.hwpx · 구형 .hwp)이 있으면 그 규칙대로
+        return []
+    fs = sorted(f for f in names if f.lower().endswith(".hwpx") and not f.startswith("~$")
+                and os.path.isfile(os.path.join(task, f)))
+    return [("공문" if survey._kind(f) == "공문" else "붙임", os.path.join(task, f)) for f in fs]
 
 
 def count_docs(task):
@@ -1704,6 +1703,8 @@ def candidates(task, root, reg_rows=None, reg_src=None, marks=10, year_zip=30, s
         files = [("공문", os.path.join(a_path, f)) for f in sorted(c["공문"])]
         files += [("붙임", os.path.join(a_path, ATTACH, f)) for f in sorted(c["붙임"])
                   if f.lower().endswith(".hwpx")]
+        if not c["공문"]:
+            files = loose_docs(a_path) + files
         for kind, fp in files:
             rows.append({"rank": r, "kind": kind, "path": fp,
                          "rel": os.path.relpath(fp, root).replace(os.sep, "/"),
@@ -1803,13 +1804,14 @@ def style_candidates(task, root, c, cap=STYLE_CAP, fp=STYLE_FP):
             1 if (me["label"] and a["label"] == me["label"]) else 2
         y, n, _ys = _approval_no(a_path, lab.get("title"), reg_rows)
         cd = count_docs(a_path)
+        loose = [] if cd["공문"] else loose_docs(a_path)
         for kind in need:
-            names = sorted(cd[kind])
+            paths = [os.path.join(a_path, f) if kind == "공문" else os.path.join(a_path, ATTACH, f)
+                     for f in sorted(cd[kind])] + [p for k, p in loose if k == kind]
             if kind == "붙임":
-                names = [f for f in names if f.lower().endswith(".hwpx")
-                         and not FORM_WORDS.search(f) and not _GUIDE_WORDS.search(f)]
-            for f in names[:2]:
-                fpth = os.path.join(a_path, f) if kind == "공문" else os.path.join(a_path, ATTACH, f)
+                paths = [p for p in paths if p.lower().endswith(".hwpx")
+                         and not FORM_WORDS.search(os.path.basename(p)) and not _GUIDE_WORDS.search(os.path.basename(p))]
+            for fpth in paths[:2]:
                 got[kind].append({"kind": kind, "path": fpth, "near": near,
                                   "rel": os.path.relpath(fpth, root).replace(os.sep, "/"),
                                   "task_rel": os.path.relpath(a_path, root).replace(os.sep, "/"),
@@ -1865,13 +1867,14 @@ def skeleton_dirs():
 
 
 def any_approved(root):
-    """작업 루트에 공문 `.hwpx` 가 있는 기결재 과업이 **하나라도** 있나 — 찾는 즉시 멈춘다 (setup 관문 · 100 ms)."""
+    """작업 루트에 `.hwpx` 가 있는 기결재 과업이 **하나라도** 있나 — 찾는 즉시 멈춘다 (setup 관문 · 100 ms).
+    `공문 …` 이 아닌 이름도 센다 — 쓰던 폴더의 결재본은 `loose_docs` 가 이름으로 가른다."""
     for r, ds, fs in os.walk(root):
         ds[:] = [d for d in ds if not is_ref_dir(d) and d not in (baton.WORK, ATTACH)
                  and d not in SKIP_DIRS and not d.startswith(".")]
         lab = parse_label(os.path.basename(r))
-        if lab and lab.get("state") == "기결재" and any(
-                f.startswith("공문 ") and f.lower().endswith(".hwpx") for f in fs):
+        if lab and lab.get("state") == "기결재" and (any(
+                f.startswith("공문 ") and f.lower().endswith(".hwpx") for f in fs) or loose_docs(r)):
             return True
     return False
 
@@ -2018,9 +2021,45 @@ def _inside(root, path):
         return False
 
 
+def add_project(root, name, day=None):
+    """`_설정.md` §2 의 사업명 울타리에 이름 하나를 더한다(§9 한 줄) → 경로. 이미 있으면 그대로."""
+    import datetime
+    import practice
+    p = settings_path(root)
+    if not os.path.isfile(p) or name in settings(root)["사업명"]:
+        return p
+    raw = io.open(p, encoding="utf-8", newline="").read()
+    nl = "\r\n" if raw.count("\r\n") > raw.count("\n") / 2 else "\n"
+    text = raw.replace("\r\n", "\n")
+    m = re.search(r"^##\s*2\.[^\n]*\n(.*?)(?=^##\s|\Z)", text, re.S | re.M)
+    if not m:
+        return p
+    body = m.group(1)
+    f = re.search(r"```[^\n]*\n(.*?)```", body, re.S)
+    if f:
+        cur = [x.strip() for x in f.group(1).strip().split("·") if x.strip()]
+        body = body[:f.start(1)] + " · ".join(cur + [name]) + "\n" + body[f.end(1):]
+    else:
+        body = "\n```\n%s\n```\n" % name + body
+    text = text[:m.start(1)] + body + text[m.end(1):]
+    text = practice._log_change(text, "사업명 `%s` 더함" % name, "첫 과업에서 받음",
+                                day or datetime.date.today().isoformat())
+    with io.open(p, "w", encoding="utf-8", newline="") as fh:
+        fh.write(text.replace("\n", nl))
+    return p
+
+
 def _project_for(root, business, project=None):
-    """`_설정.md`의 사업 라벨만 돌려준다. 폴더명과 다르더라도 정본 어휘를 쓴다."""
+    """`_설정.md`의 사업 라벨만 돌려준다. 폴더명과 다르더라도 정본 어휘를 쓴다.
+
+    §2 가 **비어 있을 때만** 처음 받은 사업명을 그대로 쓴다 — `prepare_task` 가 과업 폴더를 만든 뒤 §2 에 적는다.
+    §2 에 하나라도 있으면 거기 없는 이름은 거절한다(오타 방지).
+    """
     choices = settings(root)["사업명"]
+    if project and not choices:
+        if "·" in project:
+            raise ValueError("사업명에 가운뎃점(·)을 넣지 않는다 — `_설정.md` §2 는 · 로 사업명을 가른다: %s" % project)
+        return project
     if project:
         exact = [x for x in choices if _norm(x) == _norm(project)]
         if len(exact) == 1:
@@ -2095,6 +2134,8 @@ def prepare_task(root, business, title, project=None, seq=None, apply=False):
             if not os.path.isdir(p):
                 os.makedirs(p, exist_ok=True)
                 created.append(p)
+        if not settings(root)["사업명"]:                   # 첫 과업 — 받은 사업명을 §2 에
+            add_project(root, project)
     return {"root": root, "business": business, "target": target, "name": name,
             "project": project, "seq": seq, "created": created, "exists": os.path.isdir(target)}
 
@@ -4433,9 +4474,8 @@ def selftest(root, full=False):
     if _s["path"] is None:
         ok.append("`_설정.md` 없음 — 비목 판정을 건너뛴다 (지어내지 않는다)")
     elif not _s["비목_전체"] and not _s.get("비목_원문줄"):
-        # ★ 2.33.3 — 설정 마법사는 비목 표를 **일부러 비워** 내고(남의 기관 비목이 굳지 않게), setup ① 도 §7 을 비워 둔다.
-        #   그런데 이것을 실패로 세어 **설치 직후 모든 명령이 멈췄다**(처음 받은 사람 시험). 비어 있는 것은 막지 않는다
-        warn.append("`_설정.md` §7 비목이 비어 있다 — 예산표를 지을 때 그 사업의 비목 규정을 받거나 묻는다 (setup ②-1)")
+        # 비어 있는 것이 정상이다(남의 기관 비목이 굳지 않게) — 예산표를 지을 때 묻는다. 매 명령 알리지 않는다
+        ok.append("`_설정.md` §7 비목이 비어 있다 — 예산표를 지을 때 그 사업의 비목 규정을 받거나 묻는다")
     elif not _s["비목_전체"]:
         fail.append("`_설정.md` 는 있는데 §7 비목을 하나도 못 읽었다 — 표 모양이 바뀌었나 (값이 든 줄 %d)" % _s["비목_원문줄"])
     else:
@@ -6328,8 +6368,6 @@ def _selftest_cases(ok, fail, warn):
         im = improvements(path=ip)
         if im["bad"] or im["where"].get(("대기", "관행")) != 1 or "관행" in IMP_ENGINE:
             _bad.append("`_개선.md` 「관행」 %r" % (im["bad"] or im["where"],))
-        if "_사례.md" not in _TOOL_NAMES:
-            _bad.append("`_사례.md` 를 사용자 항목으로 본다")
         # 실명 검사 — 이름 목록 없이 `_설정.md` 값으로 (자리표·흔한 낱말은 뺀다 · hwpx 안도 본다)
         import skillpack as _sk
         import zipfile as _zf
@@ -6476,17 +6514,10 @@ def _selftest_firstrun(ok, fail, warn):
         d = _setup.probe()
         if os.path.normcase(os.path.abspath(d.get("root") or "")) != os.path.normcase(os.path.abspath(W)) or d.get("status") == "no_root":
             _bad.append("연결한 빈 폴더를 작업 루트로 못 본다 (%s · %s)" % (d.get("status"), d.get("root")))
-        # 2.34 — 필요한 세팅 표 · 쓰던 폴더 판정 · 문서명 제안
-        nd = {r[1].split(" ")[0]: r[3] for r in _setup.needs(d)}
-        if not (nd.get("작업") is True and nd.get("기관") is False and nd.get("사업명") is False):
+        # 지금 세팅 표 · 문서명 제안
+        nd = {r[0]: r[1] for r in _setup.needs(d)}
+        if not (nd.get("작업 폴더") is True and nd.get("기관 값") is False and nd.get("사업명") is False):
             _bad.append("세팅 표 %r" % nd)
-        for nm in ("_개선.md", "결재 목록.md", "설정 마법사.html"):
-            io.open(os.path.join(W, nm), "w", encoding="utf-8").write("x")
-        if foreign_entries(W):
-            _bad.append("스킬이 만든 파일을 「쓰던 폴더」로 본다 %r" % foreign_entries(W))
-        os.makedirs(os.path.join(W, "2025 사업"))
-        if foreign_entries(W) != ["2025 사업"]:
-            _bad.append("쓰던 폴더 판정 %r" % foreign_entries(W))
         for a_, b_ in (("01_운영 계획(안)_최종.hwpx", "운영 계획(안)"), ("결과보고(최종).hwpx", "결과보고"),
                        ("공문 운영 계획(안) 1203.hwpx", "운영 계획(안)"), ("붙임1_세부 일정.hwpx", "세부 일정")):
             if clean_title(a_) != b_:
@@ -6494,7 +6525,7 @@ def _selftest_firstrun(ok, fail, warn):
         if _bad:
             fail.append("처음 받은 사람 — " + " · ".join(_bad))
         else:
-            ok.append("처음 받은 사람 — 마법사 꼴의 빈 비목 표는 막지 않고(줄이 있는데 못 읽을 때만 ❌), 연결만 한 빈 폴더도 작업 루트로 본다 · 필요한 세팅 표 · 쓰던 폴더 판정 · 문서명 제안")
+            ok.append("처음 받은 사람 — 마법사 꼴의 빈 비목 표는 막지 않고(줄이 있는데 못 읽을 때만 ❌), 연결만 한 빈 폴더도 작업 루트로 본다 · 지금 세팅 표 · 문서명 제안")
     except Exception as e:                                   # noqa: BLE001
         fail.append("처음 받은 사람 시험이 죽는다 — %s" % e)
     finally:

@@ -806,7 +806,7 @@ def compose_plan(c, style, tr, out=print):
             sk = filing.skeleton_dirs().get(kind)
             L += ["**서식원** — 기본 골격 `%s` (기관 결재본이 없다)" % (sk or "없음"),
                   "- 원고는 골격의 기호로 쓴다 — 붙임 「Ⅰ.(장 머리 상자) · 1. · 가. · ※」, 공문 「1. · 2. · 가. · 1)」.",
-                  "- 받아 둔 결재본이 있으면 `bring` 으로 기결재 과업으로 들인다 — 그러면 ①·②단계가 된다(setup ③).", ""]
+                  "- 받아 둔 결재본이 있으면 `bring` 으로 기결재 과업으로 들인다 — 그러면 ①·②단계가 된다(setup 「다른 곳의 결재본 들이기」).", ""]
             size[kind] = GONGMUN_SOFT_MAX if kind == "공문" else ATTACH_SOFT_MAX
             L += ["- **분량 기준** — %s 서술 %s자 안팎(기준본 없이 거는 선)." % (kind, format(size[kind], ",")), ""]
         L += ["**구성 — 유형 표준 구성(「%s」)** · 필수 장은 쓰고, 선택 장은 자료에 있을 때만:" % typ, ""]
@@ -960,7 +960,7 @@ def write(task, root, out=print, full_lines=400):
         if all(tr[k] == 3 for k in ("공문", "붙임")):
             L += ["<!-- 기준본 없음 · 기본 골격 -->", "",
                   "★ 받아 둔 결재본이 있는데 여기 안 잡혔다면 — 작업 폴더의 **기결재 과업**으로 들어와 있지 않은 것이다.",
-                  "다운로드 폴더·임시 폴더에 둔 것은 읽지 않는다. `bring` 으로 기결재 과업으로 들인 뒤 `study` 를 다시 돌린다(setup ③).", ""]
+                  "다운로드 폴더·임시 폴더에 둔 것은 읽지 않는다. `bring` 으로 기결재 과업으로 들인 뒤 `study` 를 다시 돌린다(setup 「다른 곳의 결재본 들이기」).", ""]
         L += ["<!-- 분량: 공문=%d · 붙임=%d -->" % (plan["size"].get("공문", 0), plan["size"].get("붙임", 0)), ""]
         L += plan["lines"]
         L += _compare_frame(plan["keys"], none=all(tr[k] == 3 for k in ("공문", "붙임")))

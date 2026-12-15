@@ -34,6 +34,20 @@ NEEDED = [("lxml", "hwpx 편집·진단·검사·대조")]
 OPTIONAL = [("PIL", "그림 다루기 — 없으면 렌더 쪽 이미지가 BMP 로 남아 미리보기를 못 본다"), ("openpyxl", "xlsx 읽기")]
 
 
+def write_registry(root):
+    """`결재 목록.md` 틀 — 「기안한문서」 내보내기(.xls)가 없을 때 그 정본을 대행한다(⓪ §6-4) → 경로.
+    틀은 코드가 준다(칸이 문서마다 달라지지 않게). 이미 있으면 덮지 않는다(FileExistsError)."""
+    p = os.path.join(root, "결재 목록.md")
+    with open(p, "x", encoding="utf-8", newline="\n") as f:
+        f.write("# 결재 목록 — 「1. 관련」 번호의 정본\n\n"
+                "전자결재 **「기안한문서」 내보내기**(`기안한문서.xls`)가 있으면 그것이 정본이다.\n"
+                "없을 때 이 파일에 채운다 — **결재가 날 때마다 한 줄**.\n\n"
+                "「결재 났어, ○○과-1517, 4월 17일」이라고 알려주면 AI 가 채운다.\n\n"
+                "| 문서번호 | 제목 | 기안일자 | 결재완료일자 | 수신자 |\n"
+                "|---|---|---|---|---|\n")
+    return p
+
+
 def _has(mod):
     try:
         __import__(mod)
@@ -130,20 +144,20 @@ def check(root=".", fix=False):
             todo.append("이 환경은 **네트워크가 없어 `pip install` 이 안 된다.** "
                         "네트워크가 있는 세션에서 돌리거나, 관리자에게 `pip install lxml` 을 요청한다")
 
-    # 기준본 후보 — 2.29 부터 레퍼런스 폴더가 아니라 **기결재 과업**이다 (도면 9 §5).
-    #   손으로 채우는 레퍼런스는 멈췄다(9/5 이후 다음 차수 결재본 0건). 결재가 쌓이면 저절로 후보가 된다.
+    # 기준본 후보 — 기결재 과업 (도면 9 §5). `pick` 과 같은 규칙 — `공문 …` 이 없으면 이름으로 가른다(`loose_docs`)
     import filing as _filing
     per_label, n_docs, files = {}, 0, []
     for _t, _lab in _filing.walk_tasks(root, only_approvable=True):
         if _lab.get("state") != "기결재":
             continue
         c = _filing.count_docs(_t)
-        if not c["공문"]:
+        gong = [os.path.join(_t, f) for f in c["공문"]] or [p for k_, p in _filing.loose_docs(_t) if k_ == "공문"]
+        if not gong:
             continue
         k = _filing.biz_label(_lab.get("project"))
         per_label[k] = per_label.get(k, 0) + 1
-        n_docs += len(c["공문"])
-        files += [os.path.join(_t, f) for f in c["공문"]]
+        n_docs += len(gong)
+        files += gong
     if per_label:
         lines.append("기준본 후보 — 기결재 과업 %d곳 · 공문 %d건 (%s)" % (
             sum(per_label.values()), n_docs,
@@ -269,17 +283,8 @@ def check(root=".", fix=False):
         lines.append("개선 대장  — (%s)" % type(e).__name__)
 
     if not reg and fix:
-        # ⓪ §6-4 — 전자결재 「기안한문서」 내보내기가 정본이지만, 없으면 이 틀에 손으로 채운다.
-        #   틀을 **코드가** 준다 — 스킬 산문에 두면 칸이 문서마다 달라진다 (회차 D).
-        _rp = os.path.join(root, "결재 목록.md")
         try:
-            with open(_rp, "w", encoding="utf-8", newline="\n") as f:
-                f.write("# 결재 목록 — 「1. 관련」 번호의 정본\n\n"
-                        "전자결재 **「기안한문서」 내보내기**(`기안한문서.xls`)가 있으면 그것이 정본이다.\n"
-                        "없을 때 이 파일에 채운다 — **결재가 날 때마다 한 줄**.\n\n"
-                        "「결재 났어, ○○과-1517, 4월 17일」이라고 알려주면 AI 가 채운다.\n\n"
-                        "| 문서번호 | 제목 | 기안일자 | 결재완료일자 | 수신자 |\n"
-                        "|---|---|---|---|---|\n")
+            write_registry(root)
             reg = ["결재 목록.md"]
             lines.append("결재 목록  ✅ 틀을 만들었다 — 결재 목록.md")
         except OSError as e:

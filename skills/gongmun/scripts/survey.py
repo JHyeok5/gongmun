@@ -4,8 +4,8 @@
     cli.py survey "<쓰던 폴더>"                    폴더·파일 이름을 훑어 라벨 규칙 초안 · 결재본 후보를 보인다
     cli.py survey "<쓰던 폴더>" --adopt [--apply]   그 규칙을 **이 작업 폴더**의 `_설정.md` §3 에 적는다
 
-★ 쓰던 폴더는 바꾸지 않는다 — 파일을 열지도 옮기지도 않고 이름과 고친 시각만 본다. 새 작업 폴더가 그 라벨 체계를
-  물려받는다(작업 폴더는 늘 새로 만든다 · 2.34). 결재본은 `bring` 이 복사해 온다.
+★ 쓰던 폴더는 바꾸지 않는다 — 파일을 열지도 옮기지도 않고 이름과 고친 시각만 본다. 그 폴더를 작업 폴더로 고르면
+  첫 준비(`init`)가 이 결과로 라벨 체계를 물려받는다.
 ★ 엔진이 아는 것은 개념이다 — 순번 · 문서명 · 사업 · 날짜 · 결재 상태(전/뒤). 이름에서 그 요소를 찾아 형식으로 적는다.
   상태 낱말이 결재 전인지 뒤인지는 흔한 낱말만 짐작하고, 모르면 묻는다.
 """
@@ -105,7 +105,7 @@ def read(folder):
         by_tpl.setdefault(t, []).append((parts, docs, got))
     res = {"folder": os.path.abspath(folder), "partial": partial, "dirs": len(rows), "cands": sum(tpl.values()),
            "templates": tpl.most_common(4), "template": None, "words": None, "unknown": [], "states": [],
-           "depths": [], "picks": [], "examples": [], "hit": 0}
+           "depths": [], "picks": [], "examples": [], "hit": 0, "projects": []}
     if not tpl:
         return res
     best, hit = tpl.most_common(1)[0]
@@ -113,6 +113,7 @@ def read(folder):
     items = by_tpl[best]
     st = Counter(g["결재상태"] for _p, _d, g in items)
     res["states"] = st.most_common(6)
+    res["projects"] = [w for w, _n in Counter(g["사업명"] for _p, _d, g in items if g.get("사업명")).most_common()]
     after = [w for w, _n in st.most_common() if w in AFTER]
     before = [w for w, _n in st.most_common() if w in BEFORE]
     res["unknown"] = [w for w, _n in st.most_common() if w not in AFTER and w not in BEFORE]

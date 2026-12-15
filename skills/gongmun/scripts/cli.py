@@ -8,6 +8,7 @@
   후보가 여럿이면 목록만 찍고 멈춘다. `--root <경로>` 로 지정한다.
 
   doctor  [--fix]       ★ 이 컴퓨터에서 돌 수 있나 — 파이썬·lxml·쓰기 권한·폴더 모양
+  init "<폴더>"         ★ 첫 준비 — 쓰던 폴더나 새 자리를 작업 폴더로. 묻지 않고 정한 것을 알린다
   root [경로] [--create] [--replace] [--apply]  작업 루트 보기·연결 — **여러 자리를 함께 기억한다**
   selftest [--full]     폴더명 파싱·세기가 실폴더에서 도는지 (다른 명령이 첫머리에 자동 실행)
                         --full 은 합성 작업 루트를 짓는 무거운 시험까지 (기준본 순위 · 되돌리기 보고)
@@ -23,7 +24,7 @@
   refcheck              (은퇴) 레퍼런스 폴더는 더 찾지 않는다 — 기준본은 `pick` (⓪ §7)
   due     [--all]       제출 대기 — `제출[{수신처}]/` 의 마감 임박순. --all 은 낸 것까지 (⓪ §2-3)
   prepare "<사업 폴더>" "<과업명>" --project "<라벨>" [--seq N] [--apply]
-  bring   <결재본.hwpx> --business <사업 폴더> --project <라벨> --no <번호> --date <시행일> [--title <문서명>] [--attach <붙임>]… [--apply]  쓰던 폴더의 결재본을 복사해 기결재 과업으로 (setup ③)
+  bring   <결재본.hwpx> --business <사업 폴더> --project <라벨> --no <번호> --date <시행일> [--title <문서명>] [--attach <붙임>]… [--apply]  작업 폴더 밖 결재본을 복사해 기결재 과업으로 (setup 「다른 곳의 결재본 들이기」)
   hwpsec  [<DLL 또는 zip>] [--bits 32|64] [--apply]   한글 보안 모듈 등록 — 렌더·변환 때마다 뜨는 「접근 허용」 창을 없앤다 (윈도·한글 PC 에서 한 번 · 한글과 같은 비트로)
                         예상 과업 폴더·라벨·붙임문서/·_작업/을 미리 준비 (기본 미리보기)
   approvals             결재 전환 후보 — 미결재 과업과 결재 목록(기안한문서.xls) 대조
@@ -193,18 +194,12 @@ def cmd_root(root, args):
         out("그런 폴더가 없다: %s" % target)
         out("새로 만들려면 `--create`를 함께 준다")
         return 2
-    action = "새 작업 루트 생성·연결" if not os.path.isdir(target) else "기존 작업 루트 연결"
-    # ★ 2.34 — **작업 폴더는 늘 새로 만든다.** 쓰던 폴더(스킬 표식 없이 파일이 든 곳)는 작업 폴더로 받지 않는다 —
-    #   스킬은 `N. 제목[사업 결재상태]` 꼴만 과업으로 알아봐서, 쓰던 폴더를 연결하면 문서를 하나도 못 보고
-    #   「새 작업 폴더다」라고 했다(기존 폴더 사용자 시험). 쓰던 폴더는 그대로 두고 결재본만 `bring` 으로 들인다.
-    #   이미 이 스킬의 작업 폴더(`_설정.md` 있음 — 다른 PC 의 같은 폴더)는 그대로 연결한다.
-    foreign = filing.foreign_entries(target) if os.path.isdir(target) and not filing.is_root(target) else []
-    if foreign:
-        out("❌ 쓰던 폴더는 작업 폴더로 쓰지 않는다 — %s" % target)
-        out("  이 폴더에 이미 %d개가 있다 (%s%s)" % (len(foreign), " · ".join(foreign[:4]), " …" if len(foreign) > 4 else ""))
-        out("  작업 폴더는 새로 만든다 — `root \"<새 폴더>\" --create --apply` (예: 이 폴더 옆이나 안의 「공문서 작업」)")
-        out("  쓰던 폴더는 손대지 않는다. 기준본으로 쓸 결재본만 골라 `bring` 으로 새 폴더에 **복사해** 들인다 (setup ③)")
+    import setup as _setup
+    if _setup._broad(target):
+        out("❌ 너무 넓은 자리다 — 그 안에서 공문서를 모으는 폴더를 고른다: %s" % target)
         return 2
+    action = "새 작업 루트 생성·연결" if not os.path.isdir(target) else "기존 작업 루트 연결"
+    # 쓰던 폴더도 그대로 받는다 — 안의 항목은 건드리지 않는다. 이름 체계·설정은 `init` 이 읽어 적는다.
     if not apply:
         out("미리보기 — %s" % action)
         out("  %s" % target)
@@ -214,8 +209,6 @@ def cmd_root(root, args):
     try:
         if not os.path.isdir(target):
             os.makedirs(target)
-        # ★ 2.33.3 — 예전에는 여기서 `공문 레퍼런스/` · `붙임문서 레퍼런스/` 를 만들었다. 2.29 부터 읽지 않는 폴더라
-        #   처음 받은 사람에게 「여기에 뭘 넣나」만 남기고, 레퍼런스 점검은 그것을 「비정본」으로 센다. 만들지 않는다.
         p = filing.save_bound_root(target, replace=replace)
     except (OSError, ValueError) as e:
         out("❌ 작업 루트 연결 실패: %s" % e)
@@ -224,8 +217,16 @@ def cmd_root(root, args):
     out("연결 정보 %s — 스킬 업데이트와 분리되어 유지된다" % p)
     out("격리된 앱은 각자 연결하되, 같은 업무 폴더를 고르면 진전·산출물 정본은 하나다")
     if not os.path.isfile(filing.settings_path(target)):
-        out("다음 — `_설정.md`가 없다. 설치 흐름의 설정 단계로 간다 (`wizard`)")
+        out("다음 — `_설정.md`가 없다. 첫 준비를 돌린다: `init \"%s\"`" % target)
     return 0
+
+
+def cmd_init(root, args):
+    """첫 준비 — `init "<폴더>"`. 묻지 않고 연결·설정·결재 목록 틀·관행 잠정까지 한 번에 하고 정한 것을 알린다 (setup.init)."""
+    if len(args) != 1:
+        out("형식: init \"<작업 폴더 — 쓰던 폴더나 새로 만들 자리>\""); return 2
+    import setup
+    return setup.init(args[0], out=out)
 
 
 def cmd_prepare(root, args):
@@ -467,7 +468,7 @@ def cmd_status(root, args):
             out("해당하는 과업 폴더가 없다: %r" % q)
             return 1
         out("아직 과업 폴더가 없다 — 새 작업 폴더다.")
-        out("「○○ 계획안 만들어줘」라고 하면 첫 과업 폴더부터 만든다. 쓰던 폴더에 결재 난 문서가 있으면 `bring` 으로 복사해 들인다 — 기준본 후보가 된다 (⓪ §15-1 · setup ③).")
+        out("「○○ 계획안 만들어줘」라고 하면 첫 과업 폴더부터 만든다. 작업 폴더 밖에 결재 난 문서가 있으면 `bring` 으로 복사해 들인다 — 기준본 후보가 된다 (⓪ §15-1 · setup 「다른 곳의 결재본 들이기」).")
         return 0
     out("%s %s %s %s" % (pad("사업·상태", 19), pad("배턴", 14), pad("공문·붙임", 11), "과업"))
     out("─" * 96)
@@ -1625,6 +1626,17 @@ def _merge_sections(old, label, seg, key=None):
     return "\n\n".join(merged) + "\n"
 
 
+def _loose_file(q):
+    """과업 폴더 밖의 `.hwpx` 파일 하나 → 절대 경로, 아니면 None. 과업(라벨 폴더·그 `붙임문서/`) 안이면 None — 지금 길 그대로."""
+    p = os.path.abspath(os.path.expanduser((q or "").strip().strip('"')))
+    if not (os.path.isfile(p) and p.lower().endswith(".hwpx")):
+        return None
+    d = os.path.dirname(p)
+    if os.path.basename(d) == filing.ATTACH:
+        d = os.path.dirname(d)
+    return None if filing.parse_label(os.path.basename(d)) else p
+
+
 def _run_into_baton(root, args, script, argv, name, note, runs=None, merge=False):
     """스크립트를 돌리고 **출력을 배턴으로 저장한 뒤** 화면에도 낸다 (개선안 §4-D).
 
@@ -1634,6 +1646,12 @@ def _run_into_baton(root, args, script, argv, name, note, runs=None, merge=False
     import subprocess
     if not args:
         out("질의가 없다 — `%s <과업> ...` 형태로 준다" % script[:-3]); return 2
+    loose = _loose_file(args[0])
+    if loose:                                        # 과업 밖 파일 하나 — 그 파일에 바로 돌리고 화면에만 낸다
+        r = subprocess.run([sys.executable, os.path.join(HERE, script), loose] + list(argv), env=_enc.env(), **_enc.RUN)
+        out((_enc.text(r.stdout) + _enc.text(r.stderr)).rstrip())
+        out("ⓘ 과업 밖 파일이다 — 결과는 화면에만 냈다(배턴 없음)")
+        return r.returncode
     rows = _pick(root, args[0], open_only=False)
     if _one(rows, args[0], "이 명령") is None:
         return 1
@@ -1874,7 +1892,7 @@ def cmd_build(root, args):
 
 def _auto(root, args, kind):
     """산출물을 안 주면 BUILDS 에서 뽑아 산출물 수만큼 돌린다. 주면 그 하나만."""
-    if len(args) > 1:
+    if len(args) > 1 or (args and _loose_file(args[0])):
         return None
     rows = _pick(root, args[0], open_only=False) if args else []
     if not rows:
@@ -1906,7 +1924,8 @@ def cmd_render(root, args):
 def cmd_check(root, args):
     rc = _run_into_baton(root, args, "check.py", args[1:3], "3-검사.txt", "check 자동",
                          _auto(root, args, "check"))
-    _check_verdict(root, args)
+    if not (args and _loose_file(args[0])):
+        _check_verdict(root, args)
     return rc
 
 
@@ -2172,7 +2191,7 @@ def cmd_study(root, args):
         out("같은 종류 결재본이 없다 — **서식 입히기**로 짓는다. 구성은 유형 표준 구성(%d장), 서식은 %s"
             % (len(keys), "기본 골격" if stmod.NONE_RE.search(t) else "기관의 다른 결재본(서식 후보)"))
         if stmod.NONE_RE.search(t):
-            out("  ★ 받아 둔 결재본이 있으면 먼저 들인다 — `bring <결재본.hwpx> --business … --project … --no … --date …` (setup ③) → `study` 다시")
+            out("  ★ 받아 둔 결재본이 있으면 먼저 들인다 — `bring <결재본.hwpx> --business … --project … --no … --date …` (setup 「다른 곳의 결재본 들이기」) → `study` 다시")
             out("    다운로드·임시 폴더에 둔 결재본은 읽지 않는다. 그대로 지으면 이 기관의 구성·분량이 아니라 기본 골격을 닮는다")
         out("→ `_작업/%s` — **끝까지 읽고** 원고를 쓴다. 원고에 둘 절 — `## 구성 대조`(표준 구성 %d장 빠짐없이 · 같음이 아니면 사유)%s"
             % (stmod.NAME, len(keys), "" if stmod.NONE_RE.search(t) else " · `## 기준본에서 읽은 것`(서식원의 쓰는 방식 세 줄 이상)"))
@@ -3362,6 +3381,7 @@ def cmd_milestone(root, args):
 
 CMDS = {
     "root": cmd_root,
+    "init": cmd_init,
     "prepare": cmd_prepare,
     "approvals": cmd_approvals,
     "approve": cmd_approve,
@@ -3439,8 +3459,8 @@ def main(argv):
         out(__doc__.strip())
         return 2
     # 작업 루트를 고르는 명령은 작업 루트가 아직 없어도 돌아야 한다.
-    if cmd == "root":
-        return cmd_root(None, args[1:])
+    if cmd in ("root", "init"):
+        return CMDS[cmd](None, args[1:])
     # ★ 바로가기를 만나면 대상으로 판정한다 (2.32 · 도면 9 §8-6) — 파일을 받는 명령의 `.lnk` 인자를 대상 경로로
     if cmd in ("check", "verify", "render", "textdiff", "struct", "diag", "cite", "wrap"):
         _a = []

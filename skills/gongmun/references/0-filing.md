@@ -233,7 +233,7 @@ python3 "${SKILL_DIR}/scripts/cli.py" profile        # 이 기관의 값 · 확�
 > **자리표를 그대로 쓰지 않는다.** 폴더 라벨을 만들 때·「1. 관련」을 채울 때 어휘는
 > **`_설정.md` 가 정본**이고, 이 문서의 예시는 *모양*만 보여 준다.
 > `_설정.md` 가 없거나 해당 절이 비어 있으면 **지어내지 말고 사용자에게 묻는다** —
-> 그것이 설치(`references/setup.md`)가 하는 일이다.
+> 그것이 첫 준비(`cli.py init` · `references/setup.md`)가 하는 일이다.
 >
 > 기관 고유값이 걸리는 절은 다섯이다 — **§2 계층 · §3 라벨 · §5 문서명 조어 ·
 > §6-2 결재번호 표기 · §6-5 비목.** 기관이 바뀌어도 `_설정.md` 만 갈면 나머지는 그대로 통한다.
@@ -515,7 +515,7 @@ python3 "${SKILL_DIR}/scripts/cli.py" migrate [<보관처>]           # 지금 �
 
 > **★ 형식과 낱말은 이 작업 폴더가 정한다 (3.0 · `_설정.md` §3).** 엔진이 아는 것은 **개념** — 순번 · 문서명 · 사업 · 날짜 · 결재 전/뒤 — 이고,
 > 그것을 이름에 어떻게 적는지는 §3 의 「라벨 형식」(`{순번}_{문서명}({결재상태})` 처럼)과 「결재 전」「결재 뒤」 낱말이 정한다.
-> 쓰던 폴더에 이름 체계가 있었으면 설치 때 `survey --adopt` 가 그 체계를 여기 적었다(`references/setup.md` ⓪-2).
+> 쓰던 폴더에 이름 체계가 있었으면 첫 준비(`init`)가 그 체계를 여기 적었다(`references/setup.md`).
 > **아래 설명과 이 문서의 예시는 기본 형식으로 쓴다** — 이 폴더의 형식이 다르면 그 형식으로 읽는다. 명령(`prepare`·`approve`·`relabel`·`bring`)은 §3 을 읽어 짓는다.
 > 이름을 손으로 짓지 않는다. 형식을 바꿔도 이미 있는 기본 형식 폴더는 계속 읽는다. 한 폴더 안에서 두 형식을 섞어 새로 짓지 않는다(잠금 9).
 
@@ -884,7 +884,7 @@ python3 "${SKILL_DIR}/scripts/cli.py" pairs --deep     # md5 까지 맞대 본�
 ```
 
 **별도 레지스트리 파일을 만들지 않는다.** 관리할 파일이 하나 더 늘고, 그 파일 자체가 낡는다. 정본은 이미 두 곳에 있다.
-**예외 하나:** 전자결재 「기안한문서」 `.xls` 를 받을 수 없을 때만 작업 폴더 최상위에 `결재 목록.md` 를 두어 정본을 대행한다(setup ②-2). `.xls` 를 구하면 그때부터 `.xls` 가 정본이다.
+**예외 하나:** 전자결재 「기안한문서」 `.xls` 를 받을 수 없을 때만 작업 폴더 최상위에 `결재 목록.md` 를 두어 정본을 대행한다(`init` 이 틀을 만든다 · setup 「결재 목록」). `.xls` 를 구하면 그때부터 `.xls` 가 정본이다.
 
 ### 내부 문서 — 전자결재 「기안한문서」 내보내기가 정본
 
@@ -1509,9 +1509,9 @@ python3 "${SKILL_DIR}/scripts/cli.py" due [--all]         # 제출 대기 — �
 python3 "${SKILL_DIR}/scripts/cli.py" prepare <사업폴더> <과업명> --project <라벨> [--seq N] [--apply]
 python3 "${SKILL_DIR}/scripts/cli.py" hwpsec  [<DLL 또는 zip>] [--bits 32|64] [--apply]   # 한글 보안 모듈 — 렌더·변환 때마다 뜨는 「접근 허용」 창을 없앤다 (윈도·한글 PC 마다 한 번 · 2.34.1 · 한글과 같은 비트로 2.34.2)
 python3 "${SKILL_DIR}/scripts/cli.py" case    [가독성 "<제목>" "<무엇>" "<왜>" … | 판례 "<만난 것>" "<판정>" "<근거>" "<다음엔>"] [--tag <꼬리표>]   # 사례 대장 `_사례.md` — 가독성 사례·판례를 작업 폴더에 쌓는다 (2.35 · §0-4)
-python3 "${SKILL_DIR}/scripts/cli.py" bring   <결재본.hwpx> --business <사업폴더> --project <라벨> --no <번호> --date <시행일> [--title …] [--attach …] [--apply]  # 쓰던 폴더의 결재본 복사해 들이기 (setup ③ · 2.34)
+python3 "${SKILL_DIR}/scripts/cli.py" bring   <결재본.hwpx> --business <사업폴더> --project <라벨> --no <번호> --date <시행일> [--title …] [--attach …] [--apply]  # 작업 폴더 밖 결재본을 복사해 들이기 (setup 「다른 곳의 결재본 들이기」)
 python3 "${SKILL_DIR}/scripts/cli.py" profile [seed|adopt|set <항목> <값>|confirm <항목> [<값>] "<사용자 말>"|build|update] [--apply]   # 문서 관행 — 이 기관이 공문을 쓰는 방식 (§0-5 · `user-layer.md`)
-python3 "${SKILL_DIR}/scripts/cli.py" survey  "<쓰던 폴더>" [--adopt [--words <전> <뒤>] [--apply]]   # 쓰던 폴더의 이름 체계 읽기 — 이름만 본다 (`setup.md` ⓪-2)
+python3 "${SKILL_DIR}/scripts/cli.py" survey  "<쓰던 폴더>" [--adopt [--words <전> <뒤>] [--apply]]   # 쓰던 폴더의 이름 체계 읽기 — 이름만 본다 (`init` 이 부른다)
 python3 "${SKILL_DIR}/scripts/cli.py" pairs   [--deep]    # 순번이 겹친 자리 — 어느 쪽이 정본인가 (§3-5)
 python3 "${SKILL_DIR}/scripts/cli.py" relabel [<과업> <새 문서명>] [--apply]   # 결재 제목 대조·개명 (§3-5)
 python3 "${SKILL_DIR}/scripts/cli.py" sync    <질의>       # 연동 값 대조 — 고치지 않는다 (§6-7)

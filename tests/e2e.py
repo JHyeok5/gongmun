@@ -712,8 +712,10 @@ shutil.copy(A, ATT)
 _cfg = os.environ.get("GONGMUN_CONFIG_HOME")
 os.environ["GONGMUN_CONFIG_HOME"] = os.path.join(tempfile.mkdtemp(prefix="gongmun-e2e-cfg-"))
 try:
-    _, o = cli("root", OLD, "--apply", expect=2)
-    check("쓰던 폴더는 작업 폴더로 쓰지 않는다" in o and "bring" in o, "root — 쓰던 폴더(스킬 표식 없이 파일이 든 곳)는 작업 폴더로 받지 않고 bring 을 알린다")
+    _before = sorted(os.listdir(_od))
+    _, o = cli("root", OLD, "--apply", expect=0)
+    check("작업 루트 연결" in o and "init" in o and sorted(os.listdir(_od)) == _before,
+          "[3.3] root — 쓰던 폴더도 작업 폴더로 받고 안의 항목은 그대로 둔다 · 다음은 init")
     _, o = cli("root", R, "--apply", expect=0)
     check("작업 루트 연결" in o, "root — 이 스킬의 작업 폴더(_설정.md 있음)는 다른 PC 에서처럼 그대로 연결한다")
 finally:
@@ -1074,6 +1076,139 @@ _, out = cli32("gate", Q)
 _g2 = [l for l in out.splitlines() if "② 판단" in l]
 check(_g2 and _g2[0].strip().startswith("✅") and "서식 입히기 — `붙임문서/" in out,
       "[3.2] gate — ② 판단 ✅(서식 후보에서 고른 서식원) · 「건너뛴 것」에 서식 입히기 사실")
+
+
+# ── 3.3 — 첫 사용: 폴더 하나만 받고 `init` 이 묻지 않고 준비한다 · 쓰던 폴더는 그대로 ──────────
+import hashlib  # noqa: E402
+
+FU = tempfile.mkdtemp(prefix="gongmun-e2e-first-")
+atexit.register(shutil.rmtree, FU, True)
+os.environ["GONGMUN_CONFIG_HOME"] = os.path.join(FU, "_cfg")
+
+
+def cli33(*args, root=None, expect=None):
+    a_ = [sys.executable, CLI] + (["--root", root] if root else []) + list(args)
+    p_ = subprocess.run(a_, capture_output=True, text=True)
+    ok_ = expect is None or p_.returncode == expect
+    RESULTS.append((ok_, "[3.3] %s → exit %d%s" % (" ".join(os.path.basename(x)[:30] for x in args), p_.returncode,
+                                                   "" if ok_ else " (기대 %s)" % expect)))
+    return p_.returncode, p_.stdout + p_.stderr
+
+
+def setting33(root, key):
+    p_ = subprocess.run([sys.executable, "-c", "import sys,json,filing; print(json.dumps(filing.settings(sys.argv[1])[sys.argv[2]], ensure_ascii=False))",
+                         root, key], capture_output=True, text=True, cwd=S)
+    return json.loads(p_.stdout or "null")
+
+
+def tree33(top, skip=("_설정.md", "결재 목록.md")):
+    """파일 이름·내용 해시 — init 이 쓰는 두 파일은 뺀다."""
+    got = {}
+    for r_, _d, fs_ in os.walk(top):
+        for f_ in fs_:
+            if f_ in skip:
+                continue
+            p_ = os.path.join(r_, f_)
+            got[os.path.relpath(p_, top)] = hashlib.sha1(open(p_, "rb").read()).hexdigest()
+    return got
+
+
+# ① 빈 새 자리
+N33 = os.path.join(FU, "새 공문서")
+_, o = cli33("init", N33, expect=0)
+check(os.path.isfile(os.path.join(N33, "_설정.md")) and os.path.isfile(os.path.join(N33, "결재 목록.md"))
+      and "?" not in o and "기본 형식" in o,
+      "[3.3] init ① 빈 자리 — 만들고 `_설정.md`·`결재 목록.md` 를 쓰며 묻지 않는다")
+_org = setting33(N33, "기관")
+check(_org.get("기관명") == "(미확인)" and setting33(N33, "사업명") == [],
+      "[3.3] init ① — 읽을 파일이 없으면 기관 값은 (미확인), 사업명은 비어 있다(지어내지 않는다)")
+# ② 이름 체계가 있는 쓰던 폴더 — 결재본 이름이 「공문 …」 이 아니다
+O33 = os.path.join(FU, "쓰던 업무")
+for _f, _src in (("2025 ○○사업/02_참가 계획(완료)/시행문_참가 계획.hwpx", G),
+                 ("2025 ○○사업/03_행사 운영 계획(완료)/시행문_행사 운영 계획.hwpx", G),
+                 ("2025 ○○사업/03_행사 운영 계획(완료)/행사 운영 계획(안)_최종.hwpx", A),
+                 ("2025 ○○사업/04_결과보고(진행)/메모.txt", None)):
+    _p = os.path.join(O33, *_f.split("/"))
+    os.makedirs(os.path.dirname(_p), exist_ok=True)
+    _real(_src, _p) if _src else w(_p, "메모")
+_t0 = tree33(O33)
+_, o = cli33("init", O33, expect=0)
+check("쓰던 폴더 그대로" in o and "{순번}_{문서명}({결재상태})" in o and "결재 뒤 `완료`" in o,
+      "[3.3] init ② 쓰던 폴더 — 이름 꼴과 상태 낱말을 물려받는다")
+check(tree33(O33) == _t0, "[3.3] init ② — 기존 파일의 이름·내용이 하나도 바뀌지 않았다")
+_, o = cli33("pick", "결과보고", "--보기", "--all", root=O33, expect=0)
+check("시행문_참가 계획.hwpx" in o and "행사 운영 계획(안)_최종.hwpx" in o,
+      "[3.3] pick ② — 「공문 …」 이 아닌 쓰던 폴더의 결재본도 이름으로 공문·붙임을 갈라 후보에 오른다")
+# ③ 이름이 제각각인 쓰던 폴더
+M33 = os.path.join(FU, "제각각")
+w(os.path.join(M33, "자료", "회의록.txt"), "x")
+_real(G, os.path.join(M33, "옛날 공문.hwpx"))
+_t0 = tree33(M33)
+_, o = cli33("init", M33, expect=0)
+check("기본 형식" in o and tree33(M33) == _t0, "[3.3] init ③ 이름이 제각각 — 기본 형식으로 가고 기존 항목은 그대로")
+# ④ 이미 설치된 작업 폴더 + 두 번째 init
+_s0 = open(os.path.join(O33, "_설정.md"), "rb").read()
+_, o = cli33("init", O33, expect=0)
+check("이미 이 스킬의 작업 폴더" in o and open(os.path.join(O33, "_설정.md"), "rb").read() == _s0,
+      "[3.3] init ④ 이미 설치된 폴더(두 번째 init) — 연결만 하고 설정은 그대로")
+_, o = cli33("init", os.path.expanduser("~"), expect=2)
+check("너무 넓다" in o, "[3.3] init — 홈 폴더 자체는 받지 않는다")
+# 3.5 — §2 가 비었을 때만 처음 받은 사업명을 적는다
+_, o = cli33("prepare", "2026 행사", "운영 계획(안)", "--project", "○○사업", root=N33, expect=0)
+check(setting33(N33, "사업명") == [], "[3.3] prepare 미리보기 — 사업명을 적지 않는다")
+_, o = cli33("prepare", "2026 행사", "운영 계획(안)", "--project", "○○사업", "--apply", root=N33, expect=0)
+check(setting33(N33, "사업명") == ["○○사업"] and "사업명 `○○사업` 더함" in io.open(os.path.join(N33, "_설정.md"), encoding="utf-8").read(),
+      "[3.3] prepare --apply — §2 가 비었으면 처음 받은 사업명을 §2 와 변경 기록에 적는다")
+_, o = cli33("prepare", "2026 행사", "결과보고", "--project", "△△사업", root=N33, expect=1)
+check("§2에 없다" in o, "[3.3] prepare — §2 에 사업명이 있으면 없는 이름은 지금처럼 거절한다")
+N33b = os.path.join(FU, "새 공문서 둘")
+cli33("init", N33b, expect=0)
+_, o = cli33("prepare", "가/나/다/라/마", "운영 계획(안)", "--project", "○○사업", "--apply", root=N33b, expect=1)
+check("깊이 한도" in o and setting33(N33b, "사업명") == [], "[3.3] prepare 실패(깊이 한도) — 사업명을 §2 에 적지 않는다")
+_, o = cli33("prepare", "2026 행사", "운영 계획(안)", "--project", "가·나사업", "--apply", root=N33b, expect=1)
+check("가운뎃점" in o and setting33(N33b, "사업명") == [], "[3.3] prepare — 가운뎃점 든 사업명은 §2 를 가르므로 받지 않는다")
+# 4 — 관문: 막지 않고 다음 한 줄 · 0·4 는 조용하다
+SETUP = os.path.join(S, "setup.py")
+
+
+def gate33(*a_, cwd=None, env=None):
+    p_ = subprocess.run([sys.executable, SETUP] + list(a_), capture_output=True, text=True, cwd=cwd,
+                        env=dict(os.environ, **(env or {})))
+    return p_.returncode, (p_.stdout + p_.stderr).strip()
+
+
+_rc, o = gate33("--root", N33, "--check")
+check(_rc == 4 and o == "", "[3.3] 관문 — 첫 준비가 끝났고 기결재가 없는 폴더는 exit 4 · 아무것도 찍지 않는다")
+_rc, o = gate33("--root", O33, "--check")
+check(_rc == 0 and o == "", "[3.3] 관문 — 쓰던 폴더(첫 준비 뒤 · 결재본 있음)는 exit 0 · 아무것도 찍지 않는다")
+E33 = os.path.join(FU, "연결만")
+os.makedirs(E33)
+_rc, o = gate33("--root", E33, "--check")
+check(_rc == 3 and "init" in o and E33 in o and "?" not in o.replace("묻지 않고", ""),
+      "[3.3] 관문 — `_설정.md` 가 없으면 exit 3 · 묻지 않고 칠 init 한 줄을 찍는다")
+_nh = os.path.join(FU, "_빈 홈")       # 이 PC 의 작업 폴더 후보가 섞이지 않게 — 빈 홈 · 빈 연결
+for _d in (_nh, os.path.join(FU, "_빈 연결")):
+    os.makedirs(_d, exist_ok=True)
+_rc, o = gate33("--check", cwd=_nh, env={"USERPROFILE": _nh, "HOME": _nh, "GONGMUN_CONFIG_HOME": os.path.join(FU, "_빈 연결")})
+check(_rc == 2 and "하나만 묻는다" in o and "init" in o,
+      "[3.3] 관문 — 작업 폴더가 없으면 exit 2 · 폴더 하나만 묻는 문장과 init 한 줄을 찍는다")
+# 리뷰 뒤 — 넓은 자리는 root 도 받지 않는다 · 작업 폴더 안을 고르면 그 작업 폴더를 연결한다 · 과업 밖 check 에 남의 판정 없음
+_, o = cli33("root", os.path.expanduser("~"), "--apply", expect=2)
+check("너무 넓은" in o, "[3.3] root — 홈 폴더 자체는 연결하지 않는다")
+_s0 = open(os.path.join(O33, "_설정.md"), "rb").read()
+_, o = cli33("init", os.path.join(O33, "2025 ○○사업"), expect=0)
+check("작업 폴더 「쓰던 업무」 안이다" in o and not os.path.isfile(os.path.join(O33, "2025 ○○사업", "_설정.md"))
+      and open(os.path.join(O33, "_설정.md"), "rb").read() == _s0,
+      "[3.3] init — 작업 폴더 안의 하위 폴더를 고르면 위 작업 폴더를 연결하고 새 루트를 만들지 않는다")
+_rc, o = gate33("--root", N33, "--세팅")
+check("지금 세팅" in o and "다음 —" not in o and "필수" not in o, "[3.3] --세팅 — 등급·「다음 —」 없이 지금 세팅과 없을 때의 길만 찍는다")
+# 5 — 과업 없이 파일 하나
+L33 = os.path.join(FU, "따로 받은 공문.hwpx")
+_real(G, L33)
+_, o = cli33("check", L33, root=N33, expect=0)
+check("과업 밖 파일" in o and "ⓛ" in o and not os.path.isdir(os.path.join(FU, "_작업")),
+      "[3.3] check — 과업 밖 `.hwpx` 하나에 바로 돌고 배턴을 남기지 않는다")
+check("정본은 `CHECKS` 표" not in o, "[3.3] check — 과업 밖 파일 검사 끝에 다른 과업의 판정을 찍지 않는다")
 
 
 bad = [m for ok, m in RESULTS if ok is False]

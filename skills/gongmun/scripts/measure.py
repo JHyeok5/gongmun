@@ -546,6 +546,24 @@ def org(paths):
     return r
 
 
+def org_values(paths):
+    """`org()` 의 후보에서 값 하나씩을 고른다 — 가장 많이 나온 것. 묻지 않는 첫 준비(`setup.py --init`)가 쓴다.
+
+    {"파일": n, "못 읽음": [...], 이름: (값 또는 None, [다른 후보…])} — 이름은 기관명 · 부서 · 결재번호 앞부분 · 발신명의.
+    결재번호 앞부분은 결재 목록(.xls)이 있으면 그것이 먼저다. 부서는 그 앞부분에서 읽는다(`org_report` 와 같은 규칙).
+    """
+    r = org(paths)
+
+    def pick(c):
+        tops = [k for k, _ in c.most_common()]
+        return (tops[0], tops[1:4]) if tops else (None, [])
+    pre = pick(r["대장"] if r["대장"] else r["접두"])
+    return {"파일": r["파일"], "못 읽음": r["못 읽음"],
+            "기관명": pick(r["머리"]), "결재번호 앞부분": pre,
+            "부서": (pre[0].rstrip("-"), []) if pre[0] else (None, []),
+            "발신명의": pick(r["명의"])}
+
+
 def org_report(paths, out=print):
     """`setup.py --read <파일>…` — 기관 값 후보를 찍는다. 적지 않는다."""
     r = org(paths)
