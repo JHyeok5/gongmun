@@ -44,7 +44,7 @@
 
 | 스킬 | 관계 |
 |---|---|
-| ③ `references/3-inspect.md` | **원래 이 내용을 갖고 있었다.** 진단(§1)·검사(§3)·함정(§4)·복귀(§5)는 그대로 ③에 있다 |
+| ③ `references/3-inspect.md` | 진단(§1)·검사(§3)·함정(§4)·복귀(§5)는 ③에 있다 |
 | ④ `references/4-edit.md` | 편집하며 이 사전을 참조한다 |
 | ▣ `references/ref-engine.md` | `hwpx.py` 코드 |
 
@@ -72,7 +72,7 @@ def txt(t):
 
 값 도메인은 한글 2020 내부 정의(표마당 `.tbl` 160종, `Normal.hwt`)와 실제 문서 실측에서 확정한 것이다.
 
-> ⚠ **흔한 HWPX 형식 설명서(옛 `hwpx-format.md` 류, 이 스킬에는 없다)의 ParaShape 절은 실제 구조와 다르다.** `align`을 paraPr의 속성으로, `margin`을 `indent left right` 속성으로 그리고 있고 **`hp:switch`가 통째로 빠져 있다.** 실제로는 `align`·`margin` 모두 자식 요소이고 철자는 `intent`다. **글자·문단 서식은 아래 §1~§2를 따른다.**
+> ⚠ **흔한 HWPX 형식 설명서(`hwpx-format.md` 류)의 ParaShape 절은 실제 구조와 다르다.** `align`을 paraPr의 속성으로, `margin`을 `indent left right` 속성으로 그리고 있고 **`hp:switch`가 통째로 빠져 있다.** 실제로는 `align`·`margin` 모두 자식 요소이고 철자는 `intent`다. **글자·문단 서식은 아래 §1~§2를 따른다.**
 
 ---
 
@@ -88,7 +88,7 @@ def txt(t):
 - **`textColor`가 검정이 아닌 charPr이 섞여 있다.** 강조·플레이스홀더용 id를 템플릿으로 고르면 본문 전체가 그 색이 된다. 고르기 전에 색을 확인한다
 - 원본에 없는 크기가 필요하면 **기존 charPr을 deepcopy해 `height`만 바꾼 쌍둥이를 추가**한다(`E.derive_charpr`)
 
-**글자폭 계산 — 전각 1.0 / 반각 0.5** (실측 확정). **고정폭 빈칸(`fwSpace`, 엔진 모델 U+3000)은 0.25** — 이름이 「전각 공백」이어도 한글의 고정폭 빈칸은 전각이 아니다(렌더 실측 12pt 4px · 일반 빈칸 8px · 한글 2020·2024 두 판 ±2px, `hwpx.em_of`). 3.2 전까지 여기와 `ems()` 가 1.0 으로 세어 「일　　시」 같은 이름표 폭을 네 배로 잡았다.
+**글자폭 계산 — 전각 1.0 / 반각 0.5** (실측 확정). **고정폭 빈칸(`fwSpace`, 엔진 모델 U+3000)은 0.25** — 이름이 「전각 공백」이어도 한글의 고정폭 빈칸은 전각이 아니다(렌더 실측 12pt 4px · 일반 빈칸 8px · 한글 2020·2024 두 판 ±2px, `hwpx.em_of`).
 
 ```python
 import unicodedata
@@ -187,7 +187,7 @@ def ems(t): return sum(0.25 if c=="\u3000" else 1.0 if unicodedata.east_asian_wi
 
 목록에 없는 값은 한글이 가장 가까운 값으로 스냅한다. **원본 값을 그대로 복사하는 게 유일하게 안전하다.**
 
-**머리행 음영** — `borderFill`에 `<hc:fillBrush><hc:winBrush faceColor hatchColor alpha/></hc:fillBrush>`를 붙인다. **색은 가변이다 — 상수가 없다.** 옛 판의 「`#E5E5E5`」는 실측 **2%** 뿐이었고, 실제 분포는 #DFE6F7 10% · 없음 8% · #F2F2F2 4% 로 문서마다 다르다. **복제원의 값을 읽어 쓴다.** 기존 정의를 고치지 말고 **deepcopy해 채우기만 더한 쌍둥이**를 만들어 머리행 셀의 `borderFillIDRef`만 바꾼다(`E.derive_borderfill(id, face=복제원값)`).
+**머리행 음영** — `borderFill`에 `<hc:fillBrush><hc:winBrush faceColor hatchColor alpha/></hc:fillBrush>`를 붙인다. **색은 가변이다 — 상수가 없다.** 「`#E5E5E5`」 같은 고정값은 실측 **2%** 뿐이고 실제 분포는 #DFE6F7 10% · 없음 8% · #F2F2F2 4% 로 문서마다 다르다. **복제원의 값을 읽어 쓴다.** 기존 정의를 고치지 말고 **deepcopy해 채우기만 더한 쌍둥이**를 만들어 머리행 셀의 `borderFillIDRef`만 바꾼다(`E.derive_borderfill(id, face=복제원값)`).
 
 ## 3-2. 셀 속성은 `hp:subList`에 있다
 

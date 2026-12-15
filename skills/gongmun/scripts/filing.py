@@ -1040,8 +1040,8 @@ def nondoc_title_violation(lb):
 #   docs   — 서브에이전트가 없는 길(옛 길): 이 세션이 다 읽는다 = main + editor (지시문 틀은 뺀다)
 SECTIONS = [
     {"key": "시작", "skills": "⓪ + 기준본 읽기(`study`) + (①조사 — 필요할 때만) + ① + ⑤ⓐ",
-     "main": ["0-filing.md", "1-plan.md", "5-verify.md"], "editor": [],
-     "docs": ["0-filing.md", "1-plan.md", "5-verify.md"],
+     "main": ["0-filing.md", "0-cite.md", "1-plan.md", "5-verify.md"], "editor": [],
+     "docs": ["0-filing.md", "0-cite.md", "1-plan.md", "5-verify.md"],
      "batons": ["0-공간.md", "1-원고.md"]},
     {"key": "제작", "skills": "②기준본(메인) → ②복제 지도 + ③진단 + ④ + ③검사(편집)",
      # ★ 6-readability 추가 (2.29 · 도면 9 §3-1 #1) — 어느 구간도 안 짚어 「건너뛴 것이 아니라 안내받지 못했다」
@@ -3904,7 +3904,7 @@ def judge_6_렌더(t):
         return False, ["렌더 요약 줄이 없다 — `render` 를 다시 돌린다"], []
     if any("환경상 불가" in r for r in rows):
         warn.append("이 환경에서는 한글로 열어 보지 못했다 — 사용자 PC 가 연결된 세션이면 PC 에서 `render` 를 "
-                    "돌린다(SKILL.md §0-2 넷째 경우). 아니면 사용자에게 한글(2020 이상)로 열어 "
+                    "돌린다(ref-env.md §4). 아니면 사용자에게 한글(2020 이상)로 열어 "
                     "확인해 달라고 구체적으로 청한다 (③ §3-2)")
     n = lambda k: sum(int(x) for r in rows for x in re.findall(k + r"\s*(\d+)", r))
     if n("열림 실패"):

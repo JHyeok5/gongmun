@@ -336,6 +336,9 @@ def collect(src, slim=False):
     return sorted(got)
 
 
+BODY_MAX = 500                              # SKILL.md 본문(머리 뺀) 줄 상한
+
+
 def audit(src, items, strict=True):
     """묶기 전에 막는 것들. 통과하면 빈 목록.
 
@@ -368,6 +371,11 @@ def audit(src, items, strict=True):
             bad.append("scripts/cli.py 가 없다")
         if not any(a.endswith("scripts/setup.py") for a, _ in items):
             bad.append("scripts/setup.py 가 없다")
+        for a, p in items:                  # 라우터는 매번 읽힌다 — 세부는 references/ 로 (skill-documents)
+            if a == name + "/SKILL.md":
+                body = io.open(p, encoding="utf-8").read().replace("\r\n", "\n").split("\n---\n", 1)[-1]
+                if body.count("\n") >= BODY_MAX:
+                    bad.append("SKILL.md 본문이 %d줄이다 — %d줄 아래여야 한다(세부는 references/ 로)" % (body.count("\n"), BODY_MAX))
         # ★ 2.30.1 — 옛 개인용 사용권이 지우지 못한 자리에 남았으면 묶지 않는다(오픈소스 판에 섞이면 안 된다)
         for a, p in items:
             if a == name + "/LICENSE.md" and "개인용 사용권" in io.open(p, encoding="utf-8", errors="replace").read():

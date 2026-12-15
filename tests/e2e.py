@@ -137,6 +137,8 @@ check("레퍼런스" not in io.open(os.path.join(T, "_작업", "0-공간.md"), e
 # 3.1 — 원고를 쓰기 전에 기준본을 읽는다(`study`). 원고는 「기준본에서 읽은 것」·「구성 대조」를 둔다
 _, out = cli("route", Q, expect=0)
 check("지금 — 기준본 읽기 ❌" in out and "`study" in out, "[3.1] route 「시작」 — 순서와 지금 상태(기준본 읽기 ❌)를 찍는다")
+check("0-filing.md" in out and "0-cite.md" in out and not any(x in out for x in ("0-approve.md", "0-store.md", "0-code.md")),
+      "[3.4] route 「시작」 — 읽을 문서는 편철 바탕·표기만(결재 전환·보관처·코드 목록은 안 읽는다)")
 _, out = cli("study", Q, expect=0)
 SM = os.path.join(T, "_작업", "1-기준본.md")
 smt = io.open(SM, encoding="utf-8").read() if os.path.isfile(SM) else ""
@@ -312,7 +314,8 @@ check(re.search(r"^\s+0\s+2026·1200", out, re.M), "변경 결재 → 상위 결
 # ── 7. prepare · refcheck · status ───────────────────────────
 cli("prepare", "○○ 3차", "운영 계획(안)", "--project", "○○사업", "--apply", expect=0)
 check(not os.path.isdir(os.path.join(R, "○○ 3차", "공문 레퍼런스")), "prepare 가 레퍼런스 폴더를 안 만든다")
-cli("refcheck", expect=0, show=("남아 있는",))
+_, o = cli("refcheck", expect=0)
+check("은퇴" in o and "pick" in o, "[3.4] refcheck — 은퇴를 알리고 대신 쓸 pick 을 가리킨다")
 cli("status", expect=None)
 cli("selftest", "--full", expect=0)
 
@@ -474,6 +477,7 @@ cli("dispatch", "20. 3·4회차 멘토링 운영 계획(안)[○○사업 기결
 check(os.path.isfile(os.path.join(AT, "_작업", "_지시", "reader-1.md")), "--시험 이면 기결재 과업에서도 독자 확인을 돌린다")
 w(os.path.join(AT, "공문 안내(○○부서장 발송본, ○○실-3211).hwp"), "x")
 _, o = cli("approvals")
+check("→ `approve`" in o, "[3.4] approvals — 옛 이름은 새 이름(approve)을 알리고 같은 일을 한다")
 check("발송본" not in "\n".join(l for l in o.splitlines() if "결재번호가 없다" in l), "approvals 가 「(…발송본, ○○실-3211)」 번호를 읽는다")
 
 # ── 12. 지적이 들어오는 통로 — fix · 재빌드 제한 · _개선.md (2.31) ──────────────────
@@ -1209,6 +1213,87 @@ _, o = cli33("check", L33, root=N33, expect=0)
 check("과업 밖 파일" in o and "ⓛ" in o and not os.path.isdir(os.path.join(FU, "_작업")),
       "[3.3] check — 과업 밖 `.hwpx` 하나에 바로 돌고 배턴을 남기지 않는다")
 check("정본은 `CHECKS` 표" not in o, "[3.3] check — 과업 밖 파일 검사 끝에 다른 과업의 판정을 찍지 않는다")
+
+
+# ── 3.4 — 결재 전환: 번호·시행일은 결재 목록에서 · 후속 과업 「1. 관련」 채우기 ──────────
+N34 = os.path.join(FU, "결재 시험")
+cli33("init", N34, expect=0)
+_sp = os.path.join(N34, "_설정.md")
+w(_sp, io.open(_sp, encoding="utf-8").read().replace("| 결재번호 접두어 | (미확인) |", "| 결재번호 접두어 | `○○과-` |"))
+for _tt in ("운영 계획(안)", "결과보고", "참가 안내", "점검 계획", "참가자 모집"):
+    cli33("prepare", "2026 행사", _tt, "--project", "○○사업", "--apply", root=N34, expect=0)
+_bd = os.path.join(N34, "2026 행사")
+_tk = {d.split(". ", 1)[1].split("[")[0]: os.path.join(_bd, d) for d in os.listdir(_bd)}
+_wB = os.path.join(_tk["결과보고"], "_작업", "1-원고.md")
+_wC = os.path.join(_tk["참가 안내"], "_작업", "1-원고.md")
+w(_wB, "# 결과보고 원고\n\n## A. 공문\n\n1. 관련\n  가. 「○○사업」 운영 계획(안)\n  나. 「△△사업」 운영 계획(안)\n"
+   "  다. 「○○사업」 운영 계획(안) 변경\n  라. 2025년 ○○사업 운영 계획(안)\n\n2. 운영 계획(안)에 따라 아래와 같이 보고합니다.\n")
+w(_wC, "# 참가 안내 원고\n\n## A. 공문\n\n1. 관련: ○○과-77(2026. 1. 2.) 「○○사업」 운영 계획(안)\n")
+_wD = os.path.join(_tk["점검 계획"], "_작업", "1-원고.md")      # 기결재 후속 — 건드리지 않는다
+w(_wD, "# 점검 계획 원고\n\n1. 관련: 「○○사업」 운영 계획(안)\n")
+_dD = os.path.join(_bd, os.path.basename(_tk["점검 계획"]).replace("미결재]", "기결재]"))
+os.rename(_tk["점검 계획"], _dD)
+_wD = os.path.join(_dD, "_작업", "1-원고.md")
+_d0 = io.open(_wD, encoding="utf-8").read()
+_wE = os.path.join(N34, "2026 다른 행사", "1. 정산 보고[△△사업 미결재]", "_작업", "1-원고.md")   # 다른 사업 — 같은 제목을 인용해도 건드리지 않는다
+os.makedirs(os.path.dirname(_wE))
+w(_wE, "# 정산 보고 원고\n\n1. 관련\n  가. 「△△사업」 운영 계획(안)\n")
+_e0 = io.open(_wE, encoding="utf-8").read()
+_reg = os.path.join(N34, "결재 목록.md")
+w(_reg, io.open(_reg, encoding="utf-8").read()
+  + "| ○○과-1203 | 2026년 ○○사업 운영 계획(안) | 2026. 3. 15. | 2026. 3. 16. | 내부결재 |\n"
+  + "| ○○과-1300 | 2026년 ○○사업 1차 참가 안내 | 2026. 4. 1. | 2026. 4. 2. | 내부결재 |\n"
+  + "| ○○과-1301 | 2026년 ○○사업 2차 참가 안내 | 2026. 4. 3. | 2026. 4. 4. | 내부결재 |\n"
+  + "| ○○과-1400 | 2026년 △△사업 참가자 모집 | 2026. 4. 5. | 2026. 4. 6. | 내부결재 |\n")
+_b0, _c0 = io.open(_wB, encoding="utf-8").read(), io.open(_wC, encoding="utf-8").read()
+_, o = cli33("approve", "운영 계획(안)", root=N34, expect=0)
+check("결재 목록에서 읽었다" in o and "1203" in o and "2026. 3. 16." in o, "[3.4] approve — 번호·시행일 없이 부르면 결재 목록에서 읽고 어디서 읽었는지 알린다")
+check("결과보고" in o and "○○과-1203(2026. 3. 16.)" in o and "참가 안내" not in o.split("── 결재 전환")[1],
+      "[3.4] approve 미리보기 — 번호가 빈 후속 원고의 「1. 관련」 줄만 채울 것으로 보인다")
+check(io.open(_wB, encoding="utf-8").read() == _b0, "[3.4] approve 미리보기 — 후속 원고를 바꾸지 않는다")
+_sh = subprocess.run([sys.executable, "-c", "import sys,proof; print(proof.wonko_sha(sys.argv[1]))", _tk["결과보고"]],
+                     capture_output=True, text=True, cwd=S).stdout.strip()
+subprocess.run([sys.executable, "-c", "import sys,proof; t=sys.argv[1]; "
+                "proof.add(t, 'confirm', {'what': '원고', 'sha': proof.wonko_sha(t), 'words': '진행해'})",
+                _tk["결과보고"]], cwd=S, check=True)            # 후속 과업은 원고 확인을 받아 둔 상태
+_, o = cli33("approve", "운영 계획(안)", "--apply", root=N34, expect=0)
+_b1 = io.open(_wB, encoding="utf-8").read()
+check("  가. ○○과-1203(2026. 3. 16.) 「○○사업」 운영 계획(안)" in _b1 and "2. 운영 계획(안)에 따라 아래와" in _b1,
+      "[3.4] approve --apply — 「1. 관련」 줄에 번호·시행일을 채우고 본문 줄은 그대로 둔다")
+check("  나. 「△△사업」 운영 계획(안)\n" in _b1 and "  다. 「○○사업」 운영 계획(안) 변경\n" in _b1
+      and "  라. 2025년 ○○사업 운영 계획(안)\n" in _b1,
+      "[3.4] approve --apply — 같은 사업 원고라도 다른 사업(「△△사업」)·다른 문서(「… 변경」)·다른 연도를 가리키는 줄은 채우지 않는다")
+check(io.open(_wC, encoding="utf-8").read() == _c0, "[3.4] approve --apply — 이미 번호가 있는 후속 원고는 그대로")
+check(io.open(_wD, encoding="utf-8").read() == _d0, "[3.4] approve --apply — 기결재 후속 과업의 원고는 그대로")
+check(io.open(_wE, encoding="utf-8").read() == _e0, "[3.4] approve --apply — 다른 사업 과업의 원고는 같은 제목을 인용해도 그대로")
+check(io.open(_reg, encoding="utf-8").read().count("1203") == 1, "[3.4] approve --apply — 결재 목록에서 읽은 결재는 목록에 다시 적지 않는다")
+_sh2 = subprocess.run([sys.executable, "-c", "import sys,proof; print(proof.wonko_sha(sys.argv[1]))", _tk["결과보고"]],
+                      capture_output=True, text=True, cwd=S).stdout.strip()
+check(_sh and _sh2 and _sh != _sh2 and "다시 짓고" in o, "[3.4] approve --apply — 후속 원고 지문이 바뀐다(게이트가 다시 짓기를 요구하는 근거) · 다시 짓기를 알린다")
+check(any(d.endswith("[○○사업 기결재]") and "운영 계획(안)" in d for d in os.listdir(_bd)), "[3.4] approve --apply — 결재 건은 기결재 라벨로")
+_, o = cli33("gate", "결과보고", root=N34, expect=None)
+check("확인" in o and "원고가 바뀌었다" in o, "[3.4] approve --apply 뒤 후속 과업 게이트 — 「확인 뒤에 원고가 바뀌었다」 를 알린다(경고 · 막지 않는다)")
+_, o = cli33("approve", "결과보고", root=N34, expect=2)
+check("알려 주세요" in o and "없다" in o, "[3.4] approve — 결재 목록에 없으면 번호·시행일을 묻는 안내")
+_, o = cli33("approve", "참가 안내", root=N34, expect=2)
+check("하나로 못 정한다" in o and "1300" in o and "1301" in o, "[3.4] approve — 결재 목록에 후보가 여럿이면 고르지 않고 후보를 보인다")
+_, o = cli33("approve", "참가자 모집", root=N34, expect=2)
+check("사업" in o and "1400" in o and "읽었다" not in o, "[3.4] approve — 결재 목록의 같은 제목 줄이 다른 사업 것이면 쓰지 않고 후보로 보이며 묻는다")
+w(_reg, io.open(_reg, encoding="utf-8").read() + "| ○○과-1600 | 2026년 지역○○사업 결과보고 | 2026. 5. 1. | 2026. 5. 2. | 내부결재 |\n")
+_, o = cli33("approve", "결과보고", root=N34, expect=2)
+check("1600" in o and "읽었다" not in o, "[3.4] approve — 사업 이름이 겹쳐도(「지역○○사업」 ⊃ 「○○사업」) 다른 사업 줄은 쓰지 않고 묻는다")
+w(_sp, io.open(_sp, encoding="utf-8").read().replace("| 결재번호 접두어 | `○○과-` |", "| 결재번호 접두어 | (미확인) |"))
+w(_wB, "# 결과보고 원고\n\n1. 관련: 「○○사업」 참가자 모집\n")
+_b2 = io.open(_wB, encoding="utf-8").read()
+_, o = cli33("approve", "참가자 모집", "1500", "2026-04-10", root=N34, expect=0)
+check("결과보고" in o and "접두어를 몰라" in o and io.open(_wB, encoding="utf-8").read() == _b2,
+      "[3.4] approve — 접두어를 몰라도 채울 자리(과업·줄)는 보이고 쓰지 않는다")
+_, o = cli33("approvals", "결과보고", root=N34, expect=None)
+check("→ `approve`" in o and "결재 전환" not in o, "[3.4] approvals — 옛 이름에 붙은 인자는 버리고 전수 대조만 한다")
+_, o = cli33("route", "결과보고", root=N34, expect=None)
+check("신호가 있을 때 그 부분만" in o and "사용자에게 묻는다" not in o, "[3.4] route — 결재·반려 소식을 늘 묻게 하지 않는다(신호가 있을 때만)")
+_, o = cli33("status", "--due", root=N34, expect=0)
+check("제출 대기" in o, "[3.4] status --due — 제출 대기 목록(옛 due)")
 
 
 bad = [m for ok, m in RESULTS if ok is False]

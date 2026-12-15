@@ -88,7 +88,7 @@ A Claude plugin for Korean public-sector document work (HWPX): filing, drafting 
 
 비목 · 전자결재 대장 · 한글 보안 모듈 · 관행 확정은 **필요해질 때** 다룹니다([`references/setup.md`](skills/gongmun/references/setup.md)).
 지금 세팅은 `setup.py --세팅` 이 표로 보여 줍니다.
-일하는 절차의 정본은 [`skills/gongmun/references/0-filing.md`](skills/gongmun/references/0-filing.md), 전체 흐름은 [`skills/gongmun/SKILL.md`](skills/gongmun/SKILL.md) 입니다.
+일하는 절차의 정본은 [`skills/gongmun/references/0-filing.md`](skills/gongmun/references/0-filing.md)(머리의 **절 지도**가 결재 전환·표기·보관처·명령 목록이 든 파일을 알려 줍니다), 전체 흐름은 [`skills/gongmun/SKILL.md`](skills/gongmun/SKILL.md) 입니다.
 
 기관 이름·사업명·보관처·경로 접두, 그리고 **공문을 쓰는 방식**은 플러그인에 넣지 않고 작업 폴더에 적습니다.
 

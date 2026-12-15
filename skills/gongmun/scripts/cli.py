@@ -13,6 +13,7 @@
   selftest [--full]     폴더명 파싱·세기가 실폴더에서 도는지 (다른 명령이 첫머리에 자동 실행)
                         --full 은 합성 작업 루트를 짓는 무거운 시험까지 (기준본 순위 · 되돌리기 보고)
   status  [질의]        진도판 — 어디까지 됐나. 질의를 주면 그 과업만
+  status  --due [--all] 제출 대기 — `제출[{수신처}]/` 의 마감 임박순. --all 은 낸 것까지 (⓪ §2-3)
   route   <질의>        「행사 참가 이어서」 → 어느 과업, 이번 세션에 무슨 구간
   start   <질의>        `_작업/` 과 `0-공간.md` 를 만들고 구간을 지목
   baton   <질의> [하위] 배턴 현황 / sync·record·revert·invalidate
@@ -21,14 +22,12 @@
   tidy    [--apply] [--prune]  쓸기 — 남은 `_작업/` 회수 + `_작업/` 밖 부산물 목록(.tmp·시험·즉석 폴더) + 기결재 중간본 목록(`--prune` 은 휴지통으로)
   reopen  <질의>        되찾기 — 회수한 배턴을 과업 폴더로 되돌린다 (반려·수정·이어서)
   milestone [--apply]   마일스톤 대장 ↔ 과업 폴더 대조 — 문서명·결재상태·갱신일 (⓪ §3-1)
-  refcheck              (은퇴) 레퍼런스 폴더는 더 찾지 않는다 — 기준본은 `pick` (⓪ §7)
-  due     [--all]       제출 대기 — `제출[{수신처}]/` 의 마감 임박순. --all 은 낸 것까지 (⓪ §2-3)
   prepare "<사업 폴더>" "<과업명>" --project "<라벨>" [--seq N] [--apply]
   bring   <결재본.hwpx> --business <사업 폴더> --project <라벨> --no <번호> --date <시행일> [--title <문서명>] [--attach <붙임>]… [--apply]  작업 폴더 밖 결재본을 복사해 기결재 과업으로 (setup 「다른 곳의 결재본 들이기」)
   hwpsec  [<DLL 또는 zip>] [--bits 32|64] [--apply]   한글 보안 모듈 등록 — 렌더·변환 때마다 뜨는 「접근 허용」 창을 없앤다 (윈도·한글 PC 에서 한 번 · 한글과 같은 비트로)
                         예상 과업 폴더·라벨·붙임문서/·_작업/을 미리 준비 (기본 미리보기)
-  approvals             결재 전환 후보 — 미결재 과업과 결재 목록(기안한문서.xls) 대조
-  approve "<과업>" <번호> <시행일> [--apply]   결재 전환 — 폴더·파일명·결재 목록 (기본 미리보기)
+  approve                결재 상태와 파일 이름의 어긋남 전수 대조
+  approve "<과업>" [<번호> <시행일>] [--apply]   결재 전환 — 폴더·파일명·결재 목록·후속 원고 「1. 관련」 (기본 미리보기 · 번호를 안 주면 결재 목록에서)
   struct  <질의|파일.hwpx>  hwpx 구조 요약 — 표·문단 (② 복제원 고르기)
   study   <질의>        ★ 원고 전에 — 기준본의 뼈대·분량·전문을 `_작업/1-기준본.md` 로 (구성 대조 틀 포함 · ① §0-3 · 3.1)
   pick    <질의> [--all] [--보기] 기준본 후보 — 기결재 과업에서 순위표 + `_작업/2-후보.txt` (② §4-5) · --보기 는 파일을 남기지 않는다
@@ -60,7 +59,7 @@
   cite    <질의>                        ⓒ 근거 대조만 — 공문·붙임 전체의 법령·규정 인용 ↔ 원문 (⑤ §2-1)
   research <질의>                       ① 내용 조사 판단 + `_작업/1-조사.md` 틀 — 새 결재건에서 필요할 때만 (① §0-1)
   wrap    <질의> [--no-render]          마무리 한 번에 — 렌더를 띄워 두고 그동안 검사→대조, 끝나면 게이트 (병렬)
-  confirm <질의> "<사용자 말>"          원고 확인 기록 — 없으면 build 가 멈춘다 (건너뛰기 방지 · SKILL §3-2)
+  confirm <질의> "<사용자 말>"          원고 확인 기록 — 없으면 build 가 멈춘다 (건너뛰기 방지 · ref-env §8)
   fix     <질의> "<사용자 말>" --layer 문구|서식|판단 [--file <산출물>] [--tag <꼬리표>] [--where 관행|스킬|코드|문서|운용]
                                         지적 — 층부터 가른다. 문구·서식은 편집에 그 자리만, 판단은 앞 판단으로 되돌린다 (2.31 · SKILL §4-3)
   links   [--all]  ·  links --sync [<질의>]
@@ -78,7 +77,7 @@
   seen    <질의> "<산출물>" "1쪽: …" …  렌더 소견 — 쪽 이미지를 연 뒤 쪽마다 한 줄. 없으면 게이트 ⑥ 차단
   allow   <질의> <검사기호> "<사용자 말>" 사용자가 지시해 넘기는 차단 검사 — ❌ 를 ⚠ 로, 게이트가 보인다
   absorb  <질의> [--apply]              손질본 흡수 — 한글에서 고친(이름 바꾼) 판을 정본으로 받는다
-  opendata [--ping]                     바깥 출처 상태 — 공공데이터 키 · 법령 서버 · 국내 공개 API 목록 스킬 (ref-sources)
+  doctor --sources [--ping]             바깥 출처 상태 — 공공데이터 키 · 법령 서버 · 국내 공개 API 목록 스킬 (ref-sources)
   kstartup "<낱말>" [--biz] [--region R] [--since YYYYMMDD] [--all] [--rows N] [--task <과업>]
                                         K-Startup 공고·사업 소개 조회 — 키가 없으면 웹 길을 알려 준다 (ref-sources §3)
   law     "<법령명>" [제N조|별표N]       법제처 조문 한 번 보기 — cite 가 쓰는 길과 같다 (ref-sources §2)
@@ -458,6 +457,8 @@ def _why_unread(e):
 
 
 def cmd_status(root, args):
+    if "--due" in args:                          # 제출 대기(결재 없이 내는 것) — 결재 건 진도와 따로
+        return cmd_due(root, [a for a in args if a != "--due"])
     q = " ".join(args)
     rows = filing.progress(root)
     if q:
@@ -505,7 +506,7 @@ def cmd_status(root, args):
             _tail += " · 임박 %d건" % len(_soon)
         if _late:
             _tail += " · ★마감 지남 %d건" % len(_late)
-        out(_tail + " — 자세히는 `due`")
+        out(_tail + " — 자세히는 `status --due`")
     # ★ 한 번에 보는 진도판 (2026-08-22) — 폴더·대장·결재 목록 셋을 한 자리에서 본다.
     #   예전에는 `status` `milestone` `approvals` 를 따로 돌려야 어긋남이 보였다.
     _line = []
@@ -755,7 +756,12 @@ def _report_task(root, r):
         if _sec.get("editor"):
             _q = r["rel"].split("/")[-1][:40]
             if _sec["key"] == "제작":
-                out("  메인이 먼저 — `pick` → `2-판단.md` 「기준」 표 → 원고·기준본을 사용자에게 보이고 `confirm`")
+                import proof as _pfc
+                _cs = _pfc.confirm_state(task)[0]
+                out("  메인이 먼저 — `pick` → `2-판단.md` 「기준」 표%s" % (
+                    " (원고 확인은 받았다 — 다시 받지 않는다)" if _cs in ("확인", "생략") else
+                    " → 확인 뒤 바뀐 원고를 사용자에게 보이고 `confirm`" if _cs == "확인 뒤 바뀜" else
+                    " → 원고를 사용자에게 보이고 `confirm`"))
             out("  편집에 맡긴다 — `dispatch \"%s\" editor` → 찍힌 한 줄을 **새 에이전트**에(fork 아님). 편집이 읽을 문서는 지시문에 들어 있다" % _q)
             out("  서브에이전트가 없으면 — 이 세션이 읽는다(옛 길) —")
             for _d in [x for x in _sec.get("docs", []) if x not in (_sec.get("main") or [])]:
@@ -781,6 +787,8 @@ def _report_task(root, r):
                 out("  그다음 — ⑦ 독자 확인 (`dispatch … reader` · ⑤ §6)")
         elif os.path.isfile(baton.path(task, filing.READER)) and _ok7:
             out("→ 배턴 %d종과 독자 확인이 다 있다. `gate` 로 통과 조건을 본다 (⑥ 렌더 이미지는 눈으로 본다)" % len(baton.ORDER))
+            if (filing.parse_label(os.path.basename(task)) or {}).get("state") == "미결재":
+                out("  결재를 기다리는 과업이다 — 이 과업의 결재·반려 소식만 묻는다 (SKILL §4)")
         else:
             _q = r["rel"].split("/")[-1][:40]
             out("→ 배턴 %d종이 다 있다. 남은 것 — ⑦ 독자 확인 (⑤ §6)" % len(baton.ORDER))
@@ -789,7 +797,7 @@ def _report_task(root, r):
             for _x in (_b7 or _w7)[:2]:
                 out("     · %s" % _x)
     out("")
-    out("판정할 수 없는 것 — 결재/반려 소식, 자료가 다 왔는지. 사용자에게 묻는다")
+    out("판정할 수 없는 것(결재·반려 소식 · 자료)은 신호가 있을 때 그 부분만 묻는다 (SKILL §4)")
     out("「계속·진행해·다시」 = 다음 할 일을 하라는 뜻 — 게이트·검사 생략 지시가 아니다")
 
 
@@ -1540,19 +1548,6 @@ def cmd_reopen(root, args):
     return 0
 
 
-def cmd_refcheck(root, args):
-    """(은퇴 · 2.29) 레퍼런스 폴더는 더 찾지 않는다 — 기준본은 `pick` 이 기결재 과업에서 순위로 (도면 9 §5).
-
-    폴더는 지우지 않고 둔다(도면 9 Q9). 오류 코드를 내지 않는다.
-    """
-    out("레퍼런스 폴더는 더 찾지 않는다 — 기준본은 `pick <과업>` 이 기결재 과업에서 순위로 고른다 (⓪ §7).")
-    out("있는 레퍼런스 폴더는 지우지 않고 둔다. 처분은 나중에 정한다.")
-    n = sum(1 for b in filing.business_dirs(root) for x in filing.REF if os.path.isdir(os.path.join(b, x)))
-    if n:
-        out("지금 남아 있는 레퍼런스 폴더 %d곳 — 아무 명령도 읽지 않는다" % n)
-    return 0
-
-
 HERE = os.path.dirname(os.path.abspath(__file__))
 
 
@@ -2157,7 +2152,7 @@ def cmd_research(root, args):
         f.write(body)
     out("→ `_작업/%s` 틀을 만들었다. 갈래별 검색을 **한 턴에 함께** 보내고(병렬), 출처·인사이트·원고 반영 표를 채운다" % filing.RESEARCH)
     out("  읽어라 — %s (누가·언제·어디서·무엇을·어떻게·왜)" % filing.doc_path("ref-sources.md"))
-    out("  공고 갈래 — `kstartup \"<낱말>\" --task \"<과업>\"` · 법령 — `law \"<법령명>\" 제N조` · 상태 — `opendata`")
+    out("  공고 갈래 — `kstartup \"<낱말>\" --task \"<과업>\"` · 법령 — `law \"<법령명>\" 제N조` · 상태 — `doctor --sources`")
     out("  원고에는 「조사: 함 (1-조사.md)」 한 줄 + 반영한 절. 서식은 레퍼런스 그대로 (① §0-1)")
     return 0
 
@@ -2910,21 +2905,124 @@ def cmd_approvals(root, args):
     return 1 if bad else 0
 
 
+def _dn(text):
+    """문서 이름 대조용 — `_tnorm` 에 끝 마침표·말줄임표를 뗀다."""
+    return filing._tnorm(text).rstrip(".…")
+
+
+def _names_project(text, project):
+    """`text` 에 사업 이름이 **낱말로** 있는가 — 앞뒤가 빈칸·「」·괄호 따위로 끊겨야 한다.
+    「2026년 지역○○사업 결과보고」 의 ○○사업은 아니다(실제 결재 목록에서 사업 이름은 늘 앞뒤가 끊겨 있었다)."""
+    pn = filing._tnorm(project)
+    pat = r"[\s「」‘’'\"·]*".join(map(re.escape, pn))
+    return bool(pn) and re.search(r"(?<![가-힣A-Za-z0-9])%s(?![가-힣A-Za-z0-9])" % pat, text or "") is not None
+
+
+def _approval_from_registry(root, q):
+    """번호·시행일 없이 「결재 났어」 — 결재 목록에서 이 과업 제목으로 한 줄을 찾는다
+    → (번호, 시행일, 결재 목록의 제목) 또는 None(안내를 찍었다)."""
+    import registry
+    rows = _pick(root, q, open_only=False)
+    if not rows:
+        out("못 찾았다: %r" % q); return None
+    lab = filing.parse_label(os.path.basename(rows[0]["path"])) or {}
+    title = lab.get("title") or rows[0].get("title", "")
+    tn = _dn(title)
+    try:
+        reg, src = registry.rows(root)
+    except Exception as e:                           # noqa: BLE001
+        reg, src = [], "결재 목록을 못 읽었다(%s)" % e
+    hit = [r for r in reg if tn and _dn(r.get("제목")).endswith(tn)]
+    # 같은 제목은 사업마다 있다(「결과보고」) — 제목에 이 사업 이름이 낱말로 든 줄만 그대로 쓴다. 아니면 후보로 보이고 묻는다
+    own = [r for r in hit if _names_project(r.get("제목"), lab.get("project"))]
+    day = registry.day_of(own[0].get("결재완료일자")) if len(own) == 1 else ""
+    if len(own) == 1 and own[0].get("번호") and re.match(r"^20\d\d\. \d{1,2}\. \d{1,2}\.$", day):
+        out("ⓘ 결재 목록에서 읽었다 — %s · %s · 결재완료 %s" % (src, own[0].get("문서번호") or own[0]["번호"], day))
+        return str(own[0]["번호"]), day, own[0].get("제목") or ""
+    hit = own or hit
+    why = ("%d줄 — 하나로 못 정한다" % len(hit) if len(hit) > 1 else
+           "결재완료일자가 비었다" if own else
+           "있지만 사업 「%s」 의 문서인지 제목으로 못 가린다" % lab.get("project") if hit else "없다")
+    out("결재 목록(%s)에서 「%s」 이 %s — 결재번호와 시행일을 알려 주세요:" % (src or "없음", title, why))
+    out('  approve "%s" <결재번호> <시행일>' % q)
+    for r in hit[:5]:
+        out("   후보 — %s · %s · %s" % (r.get("문서번호") or r.get("번호"), r.get("제목"), r.get("결재완료일자") or "(결재완료일자 없음)"))
+    return None
+
+
+_REL_ONE = re.compile(r"^(\s*(?:[-*]\s*)?1\.\s*관련\s*[:：]?\s*)")
+_REL_SUB = re.compile(r"^(\s*(?:[-*]\s*)?[가-하]\.\s*)")
+_HAS_NO = re.compile(r"-\s*\d{1,5}\s*\(|20\d\d\.\s*\d{1,2}\.\s*\d{1,2}\.")
+
+
+def _cite_fills(root, task, title, prefix, no, day, full=""):
+    """이 결재를 인용하는 **미결재** 과업 원고(`_작업/1-원고.md`)의 「1. 관련」 줄 중 이 결재를 가리키고 번호가 빈 줄
+    → [(과업 경로, rel, 줄 번호, 옛 줄, 새 줄)]. 「1. 관련」 줄과 바로 아래 가.·나. 줄만 본다 — 본문은 건드리지 않는다.
+    이 결재를 가리키는 줄 = 문서 이름이 결재 목록의 제목(`full`)이거나, [시행 연도] 사업 이름 + 과업 제목이거나,
+    같은 사업의 과업에서 [시행 연도] 과업 제목만인 줄. 「「B사업」 …」·「… 변경」·다른 연도는 같은 제목이 들어 있어도 아니다.
+    접두어를 모르면 새 줄은 None(자리만 알린다)."""
+    tn = _dn(title)
+    if not tn:
+        return []
+    proj = (filing.parse_label(os.path.basename(task)) or {}).get("project")
+    pn, y = filing._tnorm(proj), day[:4] + "년"
+    named = {d for d in (_dn(full), pn and pn + tn, pn and y + pn + tn) if d}
+    put = "%s%s(%s) " % (prefix, no, day)
+    fills = []
+    for r2 in filing.progress(root):
+        if r2["path"] == task or r2["kind"] != "결재건":
+            continue
+        lab2 = filing.parse_label(os.path.basename(r2["path"])) or {}
+        if lab2.get("state") != "미결재":
+            continue
+        same = bool(pn) and filing._tnorm(lab2.get("project")) == pn
+        ok = named | {tn, y + tn} if same else named
+        try:
+            lines = io.open(baton.path(r2["path"], "1-원고.md"), encoding="utf-8", newline="").read().split("\n")
+        except OSError:
+            continue
+        block = False
+        for i, l in enumerate(lines):
+            m = _REL_ONE.match(l)
+            if m:
+                block = True
+            elif block and l.strip():
+                m = _REL_SUB.match(l)
+                if not m:
+                    block = False
+            if not (block and m) or _HAS_NO.search(l):
+                continue
+            # 다른 사업(「B사업」 …)·다른 문서(「… 변경」)를 가리키는 줄은 같은 제목이 들어 있어도 채우지 않는다
+            if _dn(l[m.end():]) not in ok:
+                continue
+            fills.append((r2["path"], r2["rel"], i, l, (l[:m.end()] + put + l[m.end():]) if prefix else None))
+    return fills
+
+
 def cmd_approve(root, args):
     """결재가 났을 때 — 폴더·파일 이름을 바꾸고 결재 목록에 적는다.
 
+        approve "<과업>"                                ← 번호·시행일을 결재 목록에서 찾아 미리보기 (없으면 묻는 안내)
         approve "<과업>" <결재번호> <시행일>            ← 미리보기 (아무것도 안 바꾼다)
         approve "<과업>" <결재번호> <시행일> --apply    ← 실행
+        approve                                         ← 결재 상태와 파일 이름의 어긋남 전수 대조
 
-    ★ **사용자 폴더의 이름을 바꾸는 유일한 명령**이라 기본이 미리보기다 (회차 D 에서 따로 뺀 이유).
+    ★ **사용자 폴더의 이름을 바꾸는 유일한 명령**이라 기본이 미리보기다.
       바꾸는 것 — ⑴ 폴더 라벨 [X 미결재]→[X 기결재] ⑵ 공문 파일명에 번호 꼬리
-      ⑶ `결재 목록.md` 한 줄. **후속 문서의 「1. 관련」 빈칸 채우기는 ① 원고의 일**이다 —
-      어느 문서들이 이 결재를 인용하는지 목록만 보여 준다.
+      ⑶ `결재 목록.md` 한 줄 ⑷ 이 결재를 인용하는 **미결재** 과업 원고의 「1. 관련」 줄 중 번호가 빈 줄.
     """
     import datetime
     import re as _re
     apply = "--apply" in args
     args = [a for a in args if a != "--apply"]
+    if not args:                                     # 인자 없이 — 결재 상태와 파일 이름의 어긋남 전수 대조
+        return cmd_approvals(root, [])
+    from_reg = len(args) == 1
+    if from_reg:                                     # 번호·시행일 없이 — 결재 목록에서 제목으로 찾는다
+        got = _approval_from_registry(root, args[0])
+        if not got:
+            return 2
+        args, full = [args[0], got[0], got[1]], got[2]
     if len(args) < 3:
         out(cmd_approve.__doc__); return 2
     q, no, day = args[0], args[1], args[2]
@@ -2953,33 +3051,32 @@ def cmd_approve(root, args):
             plan.append(("파일", f, f[:-5].rstrip() + " " + no + ".hwpx"))
     reg = os.path.join(root, "결재 목록.md")
     prefix = filing.settings(root)["기관"].get("결재번호 접두어", "")
+    if prefix.startswith("("):                       # 「(미확인)」 — 접두어를 모른다
+        prefix = ""
     reg_line = "| %s%s | %s | %s | %s | %s |" % (
         prefix, no, rows[0]["title"], "", day, "")
     out("── 결재 전환 %s — %s%s (%s)" % ("실행" if apply else "미리보기", prefix, no, day))
     for kind, a, b in plan:
         out("  %s  %s\n      → %s" % (kind, a, b))
-    if os.path.isfile(reg):
+    if from_reg:
+        out("  목록  결재 목록에 이미 있다 — 적지 않는다")
+    elif os.path.isfile(reg):
         out("  목록  결재 목록.md 에 한 줄: %s" % reg_line)
     else:
         out("  목록  결재 목록.md 없음 — `doctor --fix` 가 틀을 만든다 (기안한문서.xls 는 손대지 않는다)")
-    # 이 결재를 인용하는 후속 문서 — 채우는 것은 ① 원고의 일이다
-    cites = []
-    for r2 in filing.progress(root):
-        if r2["path"] == task or r2["kind"] != "결재건":
-            continue
-        md = baton.path(r2["path"], "1-원고.md")
-        try:
-            if rows[0]["title"][:10] in io.open(md, encoding="utf-8").read():
-                cites.append(r2["rel"])
-        except OSError:
-            pass
-    if cites:
-        out("  인용  이 결재를 인용하는 과업 %d개 — 「1. 관련」 번호를 ① 에서 채운다:" % len(cites))
-        for c in cites[:8]:
-            out("        %s" % c)
+    # 이 결재를 인용하는 미결재 과업 — 원고 「1. 관련」 에서 번호가 빈 줄을 채운다 (⓪ §3-1)
+    fills = _cite_fills(root, task, rows[0]["title"], prefix, no, day, full if from_reg else "")
+    for _t, rel_, i_, old_, new_ in fills:
+        out("  관련  %s  1-원고.md %d줄\n        %s\n      → %s" % (rel_, i_ + 1, old_.strip(),
+                                                              new_.strip() if new_ else "(접두어를 몰라 채우지 않는다 — 원고에서 직접)"))
+    if not prefix:
+        out("  관련  결재번호 접두어를 모른다(`_설정.md` §1) — 후속 원고의 「1. 관련」 은 채우지 않는다%s"
+            % (" · 위 %d곳은 원고에서 직접" % len(fills) if fills else ""))
+        fills = []
     if not apply:
         out("\n미리보기다 — 실행하려면 --apply 를 붙인다")
         return 0
+    _old_task = task
     for kind, a, b in plan:
         src = os.path.join(task if kind == "파일" else os.path.dirname(task), a)
         dst = os.path.join(task if kind == "파일" else os.path.dirname(task), b)
@@ -2994,9 +3091,21 @@ def cmd_approve(root, args):
                 store.follow_rename(root, _old, task, out=out)
             except Exception as e:                     # noqa: BLE001 — 결재 전환을 막지 않는다
                 out("⚠ 보관처를 따라 바꾸지 못했다 — %s · `mirror` · `links --sync` 를 따로 돌린다" % e)
-    if os.path.isfile(reg):
+    if os.path.isfile(reg) and not from_reg:
         with io.open(reg, "a", encoding="utf-8", newline="\n") as f:
             f.write(reg_line + "\n")
+    for t_, rel_, i_, old_, new_ in fills:            # 후속 원고 「1. 관련」 — 하위 결재 건이면 개명된 자리로
+        if filing.inside(_old_task, t_):
+            t_ = os.path.join(task, os.path.relpath(t_, _old_task))
+        md = baton.path(t_, "1-원고.md")
+        lines = io.open(md, encoding="utf-8", newline="").read().split("\n")
+        if i_ < len(lines) and lines[i_] == old_:
+            lines[i_] = new_
+            with io.open(md, "w", encoding="utf-8", newline="") as f:
+                f.write("\n".join(lines))
+            out("  관련  채웠다 — %s (원고가 바뀌어 다시 짓고 확인받아야 한다)" % rel_)
+        else:
+            out("⚠ 관련  %s 원고가 미리보기 뒤에 바뀌어 채우지 않았다 — 원고에서 직접" % rel_)
     out("\n✅ 전환 완료 — 진도판에서 확인: status")
     # ★ 3.0 — 결재본이 하나 늘었다. 문서 관행을 다시 세어, 확정으로 올릴 만한 항목·바뀐 것 같은 항목이 있을 때만 알린다
     #   (쓰지 않는다 — 올리는 것은 사용자에게 묻고 `profile confirm`).
@@ -3179,6 +3288,8 @@ def cmd_checks(root, args):
 
 
 def cmd_doctor(root, args):
+    if "--sources" in args:                      # 바깥 출처 상태 — 공공데이터 키 · 법령 서버
+        return cmd_opendata(root, [a for a in args if a != "--sources"])
     import doctor
     return doctor.report(root, fix=("--fix" in args))
 
@@ -3383,7 +3494,6 @@ CMDS = {
     "root": cmd_root,
     "init": cmd_init,
     "prepare": cmd_prepare,
-    "approvals": cmd_approvals,
     "approve": cmd_approve,
     "struct": cmd_struct,
     "note": cmd_note,
@@ -3409,7 +3519,6 @@ CMDS = {
     "wrap": cmd_wrap,
     "research": cmd_research,
     "study": cmd_study,
-    "opendata": cmd_opendata,
     "confirm": cmd_confirm,
     "dispatch": cmd_dispatch,
     "fix": cmd_fix,
@@ -3437,9 +3546,17 @@ CMDS = {
     "tidy": cmd_tidy,
     "reopen": cmd_reopen,
     "baton": cmd_baton,
-    "refcheck": cmd_refcheck,
-    "due": cmd_due,
     "milestone": cmd_milestone,
+}
+
+# 합친 옛 이름 → (새 명령, 덧붙일 인자). 3.4.x 동안만 — 다음 판에서 뺀다
+ALIASES = {
+    "approvals": ("approve", None),                  # 옛 이름은 인자를 받지 않았다 — 덧붙은 인자는 버린다
+    "due": ("status", ["--due"]),
+    "opendata": ("doctor", ["--sources"]),
+}
+RETIRED = {
+    "refcheck": "기준본은 `pick <과업>` 이 기결재 과업에서 순위로 고른다 (⓪ §7)",
 }
 
 
@@ -3454,6 +3571,14 @@ def main(argv):
         out(__doc__.strip())
         return 0
     cmd = args[0]
+    if cmd in RETIRED:
+        out("ⓘ `%s` 는 은퇴했다 — %s" % (cmd, RETIRED[cmd]))
+        return 0
+    if cmd in ALIASES:                           # 합친 옛 이름 — 이 판(3.4.x) 동안만 남긴다
+        new, extra = ALIASES[cmd]
+        out("ⓘ `%s` → `%s` (옛 이름 · 같은 일을 한다)" % (cmd, " ".join([new] + (extra or []))))
+        args = [new] + (extra + args[1:] if extra is not None else [])
+        cmd = new
     if cmd not in CMDS:
         out("모르는 명령: %s\n" % cmd)
         out(__doc__.strip())

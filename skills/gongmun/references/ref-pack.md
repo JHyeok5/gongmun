@@ -29,7 +29,7 @@
 
 ---
 
-④`references/4-edit.md`의 편집 규칙을 보완한다. **실제 사고에서 얻은 것만** 적었다.
+④`references/4-edit.md`의 편집 규칙을 보완한다.
 
 ---
 
@@ -80,9 +80,8 @@ refs = "Preview" in zipfile.ZipFile(p).read("META-INF/container.xml").decode()
 | Preview **참조 없음** | `Preview/` 통째로 빼도 된다 |
 | Preview **참조 있음** | **`PrvText.txt`는 반드시 남긴다.** 지우면 진입점이 깨져 **안 열린다.**<br>`PrvImage.png`만 빼고 `PrvText.txt`는 새 본문 텍스트로 갱신 |
 
-> **실제 사고** — 「manifest 참조도 지운다」는 옛 규칙의 정규식이 `container.xml`의
-> `<ocf:rootfile full-path="Preview/PrvText.txt" .../>`를 지워 파일이 죽었다.
-> Preview 참조는 `content.hpf`·`manifest.xml`이 아니라 **`container.xml`에만** 있다. **그 정규식은 쓰지 않는다.**
+> `container.xml`의 `<ocf:rootfile full-path="Preview/PrvText.txt" .../>`를 지우면 파일이 죽는다.
+> Preview 참조는 `content.hpf`·`manifest.xml`이 아니라 **`container.xml`에만** 있다 — 「manifest 참조도 지운다」는 정규식을 쓰지 않는다.
 
 `pack.repack()`이 이것을 자동으로 한다 — `container.xml`이 Preview를 참조하면
 `PrvText.txt`를 새 본문으로 갱신하고, 참조가 없으면 건드리지 않는다. `pack.prvtext(sec)` 로 따로 부를 수도 있다.
@@ -105,7 +104,7 @@ for la in root.findall(".//hp:linesegarray", NS): la.getparent().remove(la)
 
 ## 3-1. 행은 엔진으로만 넣고 뺀다
 
-`tr`만 떼어 내면 `tbl`의 `sz.height`·셀 높이 합·`rowAddr`가 어긋나 **한글이 파일을 거부한다.** (④ R16, 2026-09-24 개정)
+`tr`만 떼어 내면 `tbl`의 `sz.height`·셀 높이 합·`rowAddr`가 어긋나 **한글이 파일을 거부한다.** (④ R16)
 
 | 작업 | 가부 |
 |---|---|
@@ -124,7 +123,7 @@ E.del_row(tbl, ri=3)                  # 병합 없는 표만. 안에서 renumber
 
 ## 3-2. ★ 표는 `colCnt`가 아니라 머리행 텍스트로 고른다
 
-> **실제 사고** — 예산표를 고르려고 `colCnt < 15`로 걸렀더니 **머리표(8×8)가 걸려** 「운영비_기타운영비」가 수신자 칸에 들어갔다. 머리표·시행란도 열이 많다.
+> `colCnt < 15` 로 거르면 **머리표(8×8)가 걸려** 「운영비_기타운영비」가 수신자 칸에 들어간다. 머리표·시행란도 열이 많다.
 
 ```python
 def find_tbl(root, *keys):
@@ -152,7 +151,7 @@ print([len(tr.findall("hp:tc", NS)) for tr in tb.findall("hp:tr", NS)])   # 예:
 
 ## 4-1. 폭 — 총합을 보존하며 재배분
 
-> 실측 — 명단표(연번/성명/소속/직위/성별, 폭 5000·8000·18982·8000·8000)의 8000 칸에 15자쯤 되는 소속명」을 넣어 깨졌다. → 3800·17000·6000·8000·13182.
+> 예 — 명단표(연번/성명/소속/직위/성별, 폭 5000·8000·18982·8000·8000)의 8000 칸에 15자쯤 되는 소속명을 넣으면 깨진다 → 3800·17000·6000·8000·13182.
 
 폭 재배분은 **`E.add_cols(tbl, widths)`** 가 총합 보존까지 맡는다 — 첫행 폭합 = `sz.width` 가 실측 99%고, 검사 ①이 어긋남을 잡는다.
 
@@ -168,8 +167,8 @@ print([len(tr.findall("hp:tc", NS)) for tr in tb.findall("hp:tr", NS)])   # 예:
 
 **파생은 엔진이 한다** — `E.right_twin(ppr)`(우측 쌍둥이) · `E.derive_parapr(src, align=…)`.
 
-> ★ 여기 있던 인라인 코드는 **지웠다** — `hp:switch` 이중 저장을 다루지 않는 옛 판이라,
-> 베끼면 `default` 쪽이 안 맞아 **한글 버전에 따라 수정이 무시되거나 여백이 두 배로 어긋났다.**
+> ★ 인라인 코드를 베끼지 않는다 — `hp:switch` 이중 저장을 모르면
+> `default` 쪽이 안 맞아 **한글 버전에 따라 수정이 무시되거나 여백이 두 배로 어긋난다.**
 > `derive_parapr` 는 `default = case × 2`(실측 61,638/61,638 = 100%)를 알고 있다.
 
 셀에 적용할 때는 그 셀 안 **모든 `hp:p`의 `paraPrIDRef`**를 바꾼다. 셀 높이는 건드리지 않는다 — `linesegarray`를 지웠으면 한글이 다시 잡는다.
@@ -180,7 +179,7 @@ print([len(tr.findall("hp:tc", NS)) for tr in tb.findall("hp:tr", NS)])   # 예:
 
 `hp:t` 안에 raw `\n`을 넣으면 안 된다. 줄바꿈은 `<hp:lineBreak/>`, 전각 고정폭 빈칸은 `<hp:fwSpace/>`.
 
-> 엔진의 `settext`는 문자열을 그대로 넣는다. `settext_fw`(그리고 `set_para`)는 전각 공백을 `<hp:fwSpace/>`로, `\n`을 `<hp:lineBreak/>`로 바꾼다(2026-09-24부터). 엔진을 쓰면 아래 코드는 필요 없다. 엔진 없이 손으로 쓸 때만 참고한다.
+> 엔진의 `settext`는 문자열을 그대로 넣는다. `settext_fw`(그리고 `set_para`)는 전각 공백을 `<hp:fwSpace/>`로, `\n`을 `<hp:lineBreak/>`로 바꾼다. 엔진을 쓰면 아래 코드는 필요 없다. 엔진 없이 손으로 쓸 때만 참고한다.
 
 ```python
 def settext(t, s):
