@@ -87,8 +87,21 @@ def same(p, recorded):
     return recorded == sha16(p) or recorded == cfp(p)
 
 
+def skill_version():
+    """이 스킬의 판(`VERSION`) — 읽지 못하면 "?"."""
+    try:
+        with io.open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "VERSION"), encoding="utf-8") as f:
+            return f.read().strip() or "?"
+    except OSError:
+        return "?"
+
+
 def build_env():
-    """빌드한 자리 — 파이썬·zlib·lxml 판. 같은 스크립트인데 내용이 다를 때 무엇이 달랐는지 보인다."""
+    """빌드한 자리 — 스킬 판 · 파이썬·zlib·lxml 판. 같은 스크립트인데 내용이 다를 때 무엇이 달랐는지 보인다.
+
+    ★ 3.5.1 — 스킬 판을 넣는다. 3.1.1 → 3.2.0 으로 올린 PC 에서 기존 과업을 다시 지으니 붙임 미리보기 그림이 바뀌었는데
+      (3.2 부터 모든 빌드가 복제원 미리보기를 흰 그림으로 둔다), 기록에 스킬 판이 없어 경고가 「파이썬 3.13→3.14」만 짚었다.
+      지문(cfp)은 압축을 푼 내용을 재므로 파이썬·zlib 판만으로는 달라지지 않는다 — 판이 바뀐 스킬이 먼저 의심할 곳이다."""
     import platform
     import zlib
     try:
@@ -96,8 +109,27 @@ def build_env():
         lx = ".".join(map(str, _et.LXML_VERSION))
     except Exception:                         # noqa: BLE001
         lx = "?"
-    return {"py": platform.python_version(), "zlib": getattr(zlib, "ZLIB_RUNTIME_VERSION", zlib.ZLIB_VERSION),
-            "lxml": lx, "os": platform.system()}
+    return {"skill": skill_version(), "py": platform.python_version(),
+            "zlib": getattr(zlib, "ZLIB_RUNTIME_VERSION", zlib.ZLIB_VERSION), "lxml": lx, "os": platform.system()}
+
+
+ENV_NAMES = (("skill", "gongmun"), ("py", "파이썬"), ("zlib", "zlib"), ("lxml", "lxml"), ("os", "OS"))
+
+
+def env_changes(prev, cur):
+    """두 빌드 자리의 차이 → (줄 목록, 스킬 판이 바뀌었나). 옛 기록(3.5.1 전)에는 스킬 판이 없다 — 「기록 없음」으로 적는다."""
+    prev, cur = prev or {}, cur or {}
+    out, skill = [], False
+    for k, name in ENV_NAMES:
+        a, b = prev.get(k), cur.get(k)
+        if a == b:
+            continue
+        if k == "skill":
+            skill = True
+            out.append("%s %s→%s" % (name, a or "?(기록 없음 — 3.5.1 전 빌드)", b))
+        else:
+            out.append("%s %s→%s" % (name, a or "?", b))
+    return out, skill
 
 
 def rel(task, p):

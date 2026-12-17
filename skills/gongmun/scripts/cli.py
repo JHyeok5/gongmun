@@ -1859,11 +1859,17 @@ def cmd_build(root, args):
     if _prev and _prev.get("script") == _script and _prev.get("cfp"):
         _diff = [o for o, v in _cf.items() if _prev["cfp"].get(o) and _prev["cfp"][o] != v]
         if _diff:
-            _pe = _prev.get("env") or {}
-            _ch = ["%s %s→%s" % (k, _pe.get(k, "?"), _env.get(k)) for k in ("py", "zlib", "lxml", "os") if _pe.get(k) != _env.get(k)]
+            _ch, _sk = proof.env_changes(_prev.get("env"), _env)
             out("⚠ 같은 `4-편집.py` 인데 지난 빌드와 **내용**이 다르다 — %s" % " · ".join(_diff))
-            out("   빌드한 자리: %s — ③~⑦ 을 다시 돌린다. 자리가 같은데 다르면 스크립트가 시각·순서에 기대는지 본다"
-                % (" · ".join(_ch) if _ch else "지난번과 같다"))
+            out("   빌드한 자리: %s — ③~⑦ 을 다시 돌린다." % (" · ".join(_ch) if _ch else "지난번과 같다"))
+            if _sk:
+                # ★ 3.5.1 — 판이 바뀐 스킬이 먼저 의심할 곳이다. 지문은 압축을 푼 내용이라 파이썬·zlib 판만으로는 안 바뀐다
+                out("   스킬 판이 바뀌었다 — 새 판이 산출물을 다르게 지은 것이다(예: 3.2 부터 미리보기 그림을 흰 그림으로 둔다). "
+                    "한 번 ③~⑦ 을 다시 돌리면 그 뒤로는 같은 바이트가 나온다")
+            elif _ch:
+                out("   스킬 판은 같다 — 지문은 압축을 푼 내용을 재므로 파이썬·zlib 판만으로는 달라지지 않는다. lxml 판(직렬화)이나 스크립트가 시각·순서에 기대는지 본다")
+            else:
+                out("   자리가 같은데 다르다 — 스크립트가 시각·순서에 기대는지 본다")
     if _counted:
         out("ⓘ 서식 통과 뒤 다시 지었다 — 같은 판단(rev %s)에서 %d번째 (%d번째면 멈춘다)" % (_rev, _n + 1, proof.BUILD_CAP))
     out("\n→ `_작업/4-편집로그.md` rev %s (%s)" % (i["rev"], rows[0]["rel"]))

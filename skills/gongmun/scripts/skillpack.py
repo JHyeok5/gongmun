@@ -337,6 +337,8 @@ def collect(src, slim=False):
 
 
 BODY_MAX = 500                              # SKILL.md 본문(머리 뺀) 줄 상한
+BODY_CHARS_MAX = 23000                      # SKILL.md 본문 글자 상한 — 줄을 합쳐 줄 수만 맞추는 길을 막는다
+START_CHARS_MAX = 105000                    # 시작 구간 묶음(SKILL + 시작 구간 읽을 문서) 글자 상한 (skill-documents)
 
 
 def audit(src, items, strict=True):
@@ -376,6 +378,15 @@ def audit(src, items, strict=True):
                 body = io.open(p, encoding="utf-8").read().replace("\r\n", "\n").split("\n---\n", 1)[-1]
                 if body.count("\n") >= BODY_MAX:
                     bad.append("SKILL.md 본문이 %d줄이다 — %d줄 아래여야 한다(세부는 references/ 로)" % (body.count("\n"), BODY_MAX))
+        try:                                # 글자로도 잰다 — 정본 계산은 filing.reading_budget
+            import filing as _f
+            _b, _s = _f.reading_budget(src)
+            if _b > BODY_CHARS_MAX:
+                bad.append("SKILL.md 본문이 %d자다 — %d자를 넘으면 안 된다(세부는 references/ 로)" % (_b, BODY_CHARS_MAX))
+            if _s > START_CHARS_MAX:
+                bad.append("시작 구간 묶음(SKILL + 시작 구간 읽을 문서)이 %d자다 — %d자를 넘으면 안 된다" % (_s, START_CHARS_MAX))
+        except (OSError, StopIteration) as _e:
+            bad.append("읽는 양을 재지 못했다 (%s)" % type(_e).__name__)
         # ★ 2.30.1 — 옛 개인용 사용권이 지우지 못한 자리에 남았으면 묶지 않는다(오픈소스 판에 섞이면 안 된다)
         for a, p in items:
             if a == name + "/LICENSE.md" and "개인용 사용권" in io.open(p, encoding="utf-8", errors="replace").read():

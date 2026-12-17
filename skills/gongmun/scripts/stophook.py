@@ -7,9 +7,13 @@
 
 ★ 왜 — 게이트는 코드가 판정하지만, 게이트를 **부르는 것**은 모델의 몫이었다. 산출물을 고치고 검사·게이트 없이
   「됐습니다」로 끝내는 일이 있었다(단계 건너뛰기). 이 훅은 끝나는 자리에서 그것 하나만 본다.
-★ 막는 조건 — 작업 폴더 안에서, 최근 3시간 안에 산출물이 바뀐 미결재 과업이 있고, 그 산출물을 `3-검사.txt` 가
+★ 막는 조건 — 이 세션이 공문 작업을 했고(작업 폴더 안에서 열렸거나 대화 기록에 `scripts/cli.py`·작업 폴더 이름이
+  있다), 이 세션이 시작된 뒤 최근 3시간 안에 산출물이 바뀐 미결재 과업이 있고, 그 산출물을 `3-검사.txt` 가
   지금 지문으로 보지 않았다(검사를 안 돌렸거나 검사 뒤에 바뀜).
-★ 절대 일을 망치지 않는다 — 이미 한 번 멈춰 세운 뒤(`stop_hook_active`)·작업 폴더가 아님·오류·시간 초과면 조용히 통과한다.
+★ 세션을 가리는 까닭(3.4.1) — `find_root` 는 어디서 불러도 연결된 작업 폴더를 돌려준다. 그래서 다른 프로젝트 세션도
+  막았고, 드라이브 동기화로 다른 PC 에서 바뀐 파일까지 이 세션의 일로 셌다.
+★ 절대 일을 망치지 않는다 — 이미 한 번 멈춰 세운 뒤(`stop_hook_active`)·작업 폴더가 아님·공문 작업을 안 한 세션·
+  오류·시간 초과면 조용히 통과한다.
   출력은 JSON 하나(`{"decision": "block", "reason": …}`)이고 늘 exit 0 이다.
 """
 import io
@@ -41,16 +45,45 @@ def _outputs(task, filing):
     return [f for f in fs if os.path.isfile(f)]
 
 
-def check(cwd, now=None, budget=BUDGET):
-    """막을 과업 → [(과업 상대 경로, 까닭)…]. 작업 폴더가 아니면 빈 목록."""
+def _transcript(path):
+    """대화 기록(JSONL) 글 — 경로 구분자를 `/` 로 맞춘다. 못 읽으면 ''."""
+    try:
+        text = io.open(path, encoding="utf-8", errors="replace").read()
+    except Exception:             # noqa: BLE001
+        return ""
+    return text.replace("\\\\", "/").replace("\\", "/")
+
+
+def _session_start(text):
+    """대화 기록의 첫 시각(epoch 초) — 없으면 None."""
+    import re
+    from datetime import datetime
+    m = re.search(r'"timestamp":"([^"]+)"', text)
+    if not m:
+        return None
+    try:
+        return datetime.fromisoformat(m.group(1).replace("Z", "+00:00")).timestamp()
+    except ValueError:
+        return None
+
+
+def check(cwd, now=None, budget=BUDGET, transcript=None):
+    """막을 과업 → [(과업 상대 경로, 까닭)…]. 작업 폴더가 아니거나 공문 작업을 안 한 세션이면 빈 목록."""
     t0 = time.time()
     now = now or time.time()
     sys.path.insert(0, HERE)
     import filing
     import baton
-    root = filing.find_root(cwd or ".")
+    cwd = os.path.abspath(cwd or ".")
+    root = filing.find_root(cwd)
     if not root or not filing.is_root(root):
         return []
+    text = _transcript(transcript) if transcript else ""
+    name = os.path.basename(os.path.normpath(root))   # 드라이브 루트(`D:\`)면 '' — 빈 이름은 무엇에나 들어 있다
+    if not (filing._inside(root, cwd)
+            or (text and ("scripts/cli.py" in text or (name and name in text)))):
+        return []                 # 공문 작업을 안 한 세션 — 연결된 작업 폴더라도 이 세션의 일이 아니다
+    since = _session_start(text) if text else None
     hits = []
     for task, lab in filing.walk_tasks(root, only_approvable=True):
         if time.time() - t0 > budget:
@@ -61,8 +94,8 @@ def check(cwd, now=None, budget=BUDGET):
         if not outs:
             continue
         newest = max(os.path.getmtime(f) for f in outs)
-        if now - newest > WINDOW:
-            continue
+        if now - newest > WINDOW or (since and newest < since):
+            continue              # 오래됐거나 이 세션이 시작되기 전에 바뀐 것 — 이 세션의 일이 아니다
         rel = os.path.relpath(task, root).replace(os.sep, "/")
         ck = baton.path(task, "3-검사.txt")
         if not os.path.isfile(ck):
@@ -92,7 +125,7 @@ def main():
     if data.get("stop_hook_active"):
         return 0
     try:
-        hits = check(data.get("cwd") or os.getcwd())
+        hits = check(data.get("cwd") or os.getcwd(), transcript=data.get("transcript_path"))
     except Exception:             # noqa: BLE001
         return 0
     if not hits:

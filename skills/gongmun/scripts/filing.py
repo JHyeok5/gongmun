@@ -1051,12 +1051,68 @@ SECTIONS = [
      "docs": ["2-clone.md", "2-map.md", "3-inspect.md", "4-edit.md", "ref-engine.md", "6-readability.md"],
      "batons": ["2-판단.md", "3-진단.txt", "4-편집로그.md", "3-검사.txt"]},
     {"key": "마무리", "skills": "⑤ⓑⓒ + ⑥렌더(편집) + ⓪배치(메인) → ⑦독자 확인",
-     "main": ["0-filing.md"],
-     "editor": ["agent-editor.md", "5-verify.md", "6-readability.md"],
-     "docs": ["5-verify.md", "0-filing.md", "6-readability.md"],
+     # 3.5 — ⑤ 의 마무리 절(ⓑⓒⓓ · ⑥ · ⑦)은 `5-close.md`. 메인도 읽는다 — 시작에 ⑤ 를 통째로 읽던 때의 ⑦ 절차를 여기서 받는다
+     "main": ["0-filing.md", "5-close.md"],
+     "editor": ["agent-editor.md", "5-verify.md", "5-close.md", "6-readability.md"],
+     "docs": ["5-verify.md", "5-close.md", "0-filing.md", "6-readability.md"],
      "batons": ["5-대조.md", "6-렌더.txt"]},
 ]
 READER_DOCS = ["agent-reader.md"]              # 독자 — 지시문 틀 하나만 (원고도 기준본도 안 본다)
+STAGE_DOCS = {"⓪": "0-filing.md", "①": "1-plan.md", "⑤": "5-verify.md"}   # 「⓪ §N」의 기본 파일 — 머리의 절 지도가 가리키면 그 파일
+
+
+def reading_budget(sd=None):
+    """(SKILL 본문 글자, 시작 구간 묶음 글자) — 줄바꿈을 LF 로 맞춰 센다 (skill-documents).
+
+    시작 구간 묶음 = `SKILL.md` 전체 + `SECTIONS` 시작 구간 `docs`(`main` 을 포함하는 가장 넓은 길)의 파일 전체.
+    """
+    sd = sd or skill_dir()
+    rd = lambda p: io.open(p, encoding="utf-8").read().replace("\r\n", "\n")
+    skill = rd(os.path.join(sd, "SKILL.md"))
+    start = next(s for s in SECTIONS if s["key"] == "시작")
+    return (len(skill.split("\n---\n", 1)[-1]),
+            len(skill) + sum(len(rd(os.path.join(sd, "references", f))) for f in start["docs"]))
+
+
+def section_refs(sd=None):
+    """절 지도로 찾아지지 않는 「⓪·①·⑤ §N」 참조 → [(참조, 찾아본 파일, 참조가 있는 파일)] (skill-documents).
+
+    기본 파일 머리의 절 지도(`> | 파일 | §N · §M |` 꼴 줄)가 절을 가리키면 그 파일, 아니면 기본 파일에서
+    `#`~`####` 제목 「N.」 을 찾는다. 코드 펜스 안 제목은 세지 않는다.
+    """
+    sd = sd or skill_dir()
+    R = os.path.join(sd, "references")
+    rd = lambda p: io.open(p, encoding="utf-8").read()
+    maps = {}
+    for st, base in STAGE_DOCS.items():
+        maps[st] = {}
+        for line in rd(os.path.join(R, base)).split("\n")[:60]:
+            g = re.match(r">\s*\|\s*`([\w.-]+\.md)`\s*\|(.*)\|", line)
+            for s in re.findall(r"§\s*(\d+(?:-\d+)*[a-z]?)", g.group(2)) if g else ():
+                maps[st][s] = g.group(1)
+    heads = {}
+
+    def _heads(f):
+        if f not in heads:
+            got, fence = set(), False
+            for l in (rd(os.path.join(R, f)).split("\n") if os.path.isfile(os.path.join(R, f)) else ()):
+                if l.lstrip().startswith("```"):
+                    fence = not fence
+                    continue
+                g = not fence and re.match(r"#{1,4} (\d+(?:-\d+)*[a-z]?)\.", l)
+                if g:
+                    got.add(g.group(1))
+            heads[f] = got
+        return heads[f]
+    srcs = [os.path.join(sd, "SKILL.md")] + sorted(os.path.join(R, f) for f in os.listdir(R) if f.endswith(".md")) \
+        + sorted(os.path.join(sd, "scripts", f) for f in os.listdir(os.path.join(sd, "scripts")) if f.endswith(".py"))
+    lost = []
+    for p in srcs:
+        for st, sec in re.findall(r"([⓪①⑤])\s?§\s?(\d+(?:-\d+)*[a-z]?)", rd(p)):
+            f = maps[st].get(sec, STAGE_DOCS[st])
+            if sec not in _heads(f) and ("%s §%s" % (st, sec), f, os.path.basename(p)) not in lost:
+                lost.append(("%s §%s" % (st, sec), f, os.path.basename(p)))
+    return lost
 
 
 # ── 스킬 안에서 도는가 · 참조 문서는 어디에 ────────────────────────
@@ -5129,6 +5185,39 @@ def selftest(root, full=False):
     except Exception as _e3:                  # noqa: BLE001
         warn.append("목차 점검을 못 돌렸다 (%s)" % type(_e3).__name__)
 
+    # ── 읽는 양 · 절 참조 (skill-documents) — 글자 상한을 넘거나 절 지도로 못 찾는 참조가 생기면 여기서 잡힌다 ──
+    try:
+        import shutil as _sh
+        import tempfile as _tf
+        import skillpack as _skp
+        _sk = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+        _b, _s = reading_budget(_sk)
+        (fail if _b > _skp.BODY_CHARS_MAX or _s > _skp.START_CHARS_MAX else ok).append(
+            "읽는 양 — SKILL 본문 %d자(상한 %d) · 시작 구간 묶음 %d자(상한 %d)"
+            % (_b, _skp.BODY_CHARS_MAX, _s, _skp.START_CHARS_MAX))
+        _lost = section_refs(_sk)
+        if _lost:
+            fail.append("절 지도로 못 찾는 참조 %d — %s" % (len(_lost), " · ".join("%s(%s ← %s)" % x for x in _lost[:5])))
+        else:
+            ok.append("절 참조 — 「⓪·①·⑤ §N」이 모두 절 지도(없으면 기본 파일)의 실제 절로 찾아진다")
+        _t = _tf.mkdtemp(prefix="gongmun_budget_")
+        try:                                  # 줄을 합쳐 줄 수만 맞춰도 · 시작 구간 문서가 불어나도 묶기가 멈춘다
+            _g = os.path.join(_t, "gongmun")
+            os.makedirs(os.path.join(_g, "references"))
+            io.open(os.path.join(_g, "SKILL.md"), "w", encoding="utf-8").write(
+                "---\nname: gongmun\n---\n" + "가" * (_skp.BODY_CHARS_MAX + 1) + "\n")
+            for _d in next(s_ for s_ in SECTIONS if s_["key"] == "시작")["docs"]:
+                io.open(os.path.join(_g, "references", _d), "w", encoding="utf-8").write(
+                    "나" * (_skp.START_CHARS_MAX // 4))
+            _bad = _skp.audit(_g, _skp.collect(_g))
+            _hit = (any("본문이" in x and "자다" in x for x in _bad), any("시작 구간 묶음" in x for x in _bad))
+            (ok if _hit == (True, True) else fail).append(
+                "묶기 글자 상한 — 한 줄짜리 긴 본문 · 불어난 시작 구간 문서를 %s" % ("막는다" if _hit == (True, True) else "못 막는다 %r" % (_hit,)))
+        finally:
+            _sh.rmtree(_t, ignore_errors=True)
+    except Exception as _e4:                  # noqa: BLE001
+        fail.append("읽는 양·절 참조 점검이 죽는다 (%s)" % type(_e4).__name__)
+
     _selftest_basis(ok, fail, warn, root)
     _selftest_roles(ok, fail, warn)
     _selftest_fix(ok, fail, warn)
@@ -5702,6 +5791,27 @@ def _selftest_31(ok, fail, warn):
         _h5 = SH.check(_T)
         if not (_h1 and "안 돌렸다" in _h1[0][1] and not _h2 and _h3 and "바뀌었다" in _h3[0][1] and not _h4 and not _h5):
             _bad.append("끝내기 전 점검 — 검사 안 함 %r · 검사 뒤 %r · 바뀜 %r · 밖 %r · 오래된 것 %r" % (_h1, _h2, _h3, _h4, _h5))
+        # 3.4.1 — 작업 폴더 밖에서 연 세션: 공문 작업을 한 대화만 · 세션이 시작된 뒤 바뀐 것만 막는다
+        _tr = os.path.join(_tmp, "대화.jsonl")
+        _ts = lambda t: _time.strftime("%Y-%m-%dT%H:%M:%S.000Z", _time.gmtime(t))
+        _say = lambda start, body: io.open(_tr, "w", encoding="utf-8").write(
+            '{"type":"user","timestamp":"%s"}\n{"content":"%s"}\n' % (_ts(start), body))
+        _fr_saved = globals()["find_root"]
+        globals()["find_root"] = lambda start=".": _R      # 연결값처럼 — 어디서 불러도 이 작업 폴더
+        try:
+            _now = _time.time()
+            os.utime(_out, (_now - 60, _now - 60))
+            os.utime(_ck, (_now - 600, _now - 600))
+            _say(_now - 1800, "python3 C:\\\\skills\\\\gongmun\\\\scripts\\\\cli.py check")   # JSONL 안 윈도 경로 꼴
+            _h6 = SH.check(os.path.join(_tmp, "밖"), transcript=_tr)
+            _say(_now - 1800, "npm run build")
+            _h7 = SH.check(os.path.join(_tmp, "밖"), transcript=_tr)
+            _say(_now - 30, "python3 scripts/cli.py check")
+            _h8 = SH.check(os.path.join(_tmp, "밖"), transcript=_tr)
+        finally:
+            globals()["find_root"] = _fr_saved
+        if not (_h6 and "바뀌었다" in _h6[0][1] and not _h7 and not _h8):
+            _bad.append("끝내기 전 점검(세션 범위) — 공문 작업 대화 %r · 다른 일 대화 %r · 세션 전에 바뀜 %r" % (_h6, _h7, _h8))
         # ⑤ⓐ 원고 검사를 지금 원고로 돌렸나 — 없음 · 됨 · 원고를 고친 뒤 → 옛 원고 · 다시 돌림 → 됨
         _va = [verify_a_state(_T)]
         baton.write(_T, "1-원고.md", "# 원고\n")
@@ -6060,10 +6170,23 @@ def _selftest_32b(ok, fail, warn):
         ws = _C._col_widths(_E, [], rows, 30000)
         if sum(ws) != 30000 or not (ws[1] > ws[2] > ws[0]):
             _bad.append("표 폭 — 글 칸이 금액 칸보다 좁다 %r" % ws)
+        # 3.5.1 — 빌드 기록에 스킬 판 · 판이 바뀌면 그것을 먼저 짚는다 · 옛 기록은 「기록 없음」
+        import proof as _P
+        _e = _P.build_env()
+        if _e.get("skill") in (None, "", "?") or _e["skill"] != _P.skill_version():
+            _bad.append("빌드 기록에 스킬 판이 없다 %r" % _e)
+        _c, _s = _P.env_changes(dict(_e, skill="3.1.1"), _e)
+        if not _s or not _c or not _c[0].startswith("gongmun 3.1.1→"):
+            _bad.append("스킬 판 바뀜을 먼저 짚지 않는다 %r" % _c)
+        _c, _s = _P.env_changes({k: v for k, v in _e.items() if k != "skill"}, _e)
+        if not _s or "기록 없음" not in _c[0]:
+            _bad.append("옛 빌드 기록(판 없음)을 「기록 없음」으로 적지 않는다 %r" % _c)
+        if _P.env_changes(_e, _e) != ([], False):
+            _bad.append("같은 자리인데 차이를 짚었다")
     except Exception as e:                          # noqa: BLE001
         _bad.append("시험을 못 돌렸다 — %s: %s" % (type(e).__name__, e))
     (fail if _bad else ok).append(
-        "3.2 보완 — 공문 요지(막지 않음 · 판단할 자리 · 판단 표 대조·뺌 · 빠진 소요예산 · 예산표 없음 · 「없음」은 뺌 · 판단 표는 분량 밖) · "
+        "3.2 보완 — 빌드 기록의 스킬 판(판이 바뀌면 먼저 짚기 · 옛 기록 「기록 없음」) · 공문 요지(막지 않음 · 판단할 자리 · 판단 표 대조·뺌 · 빠진 소요예산 · 예산표 없음 · 「없음」은 뺌 · 판단 표는 분량 밖) · "
         "칸 쓰임(금액·수량·연번) · 표 폭은 모자란 칸에" + (" — " + " · ".join(_bad) if _bad else ""))
 
 

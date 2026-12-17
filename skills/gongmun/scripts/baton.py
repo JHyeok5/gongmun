@@ -519,7 +519,7 @@ def invalidate(task, after, reason=""):
 def revert(task, to, reason=""):
     """복귀 — `to` 단계의 rev 를 올리고 그 뒤 배턴을 전부 무효화한다.
 
-    반려·검사 불통과로 되돌아갈 때 부른다. 반려 처리 절차 전체는 ⓪ §9-4.
+    반려·검사 불통과로 되돌아갈 때 부른다. 반려 처리 절차 전체는 ⓪ §16-3.
     반환 — {'to', 'rev', 'moved'}
     """
     if to not in ORDER:

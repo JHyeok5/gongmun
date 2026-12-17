@@ -139,6 +139,8 @@ _, out = cli("route", Q, expect=0)
 check("지금 — 기준본 읽기 ❌" in out and "`study" in out, "[3.1] route 「시작」 — 순서와 지금 상태(기준본 읽기 ❌)를 찍는다")
 check("0-filing.md" in out and "0-cite.md" in out and not any(x in out for x in ("0-approve.md", "0-store.md", "0-code.md")),
       "[3.4] route 「시작」 — 읽을 문서는 편철 바탕·표기만(결재 전환·보관처·코드 목록은 안 읽는다)")
+check("5-verify.md" in out and "5-close.md" not in out,
+      "[3.5] route 「시작」 — ⑤ 는 ⓐ 쪽(5-verify)만 읽는다(마무리 절 5-close 는 안 읽는다)")
 _, out = cli("study", Q, expect=0)
 SM = os.path.join(T, "_작업", "1-기준본.md")
 smt = io.open(SM, encoding="utf-8").read() if os.path.isfile(SM) else ""
@@ -365,6 +367,7 @@ ED = os.path.join(T, "_작업", "_지시", "editor-1.md")
 ed = io.open(ED, encoding="utf-8").read() if os.path.isfile(ED) else ""
 check("{{" not in ed.split("-->", 1)[-1], "편집 지시문에 못 채운 자리가 없다")
 check("2-map.md" in ed and "6-readability.md" in ed, "편집 지시문에 2-map · 6-readability 경로")
+check("5-close.md" in ed, "[3.5] 편집 지시문에 ⑤ 마무리 절(5-close) 경로")
 cli("ack", Q, "editor", expect=0)
 g, _ = gate_stage("④ 편집")
 check(not any("ack" in x for x in g), "ack 맞음 → ④ 에 지시 판정이 안 뜬다")
@@ -436,6 +439,11 @@ for nm in ("3-진단.txt", "4-편집로그.md", "3-검사.txt", "5-대조.md", "
     if not os.path.isfile(pth):
         w(pth, "(시험 — 빈 배턴)\n")
         cli("baton", Q, "record", nm)
+    if nm == "3-검사.txt":                    # 제작 배턴이 다 있다 — 다음은 마무리
+        _, out = cli("route", Q, expect=0)
+        _main = out.split("메인이 읽어라", 1)[-1].split("편집에 맡긴다", 1)[0]
+        check("5-close.md" in _main and "0-filing.md" in _main,
+              "[3.5] route 「마무리」 — 메인이 ⓪ 배치와 ⑤ 마무리 절(5-close)을 읽는다")
 _, out = cli("route", Q, expect=0)
 check("게이트에 ❌" in out and "그다음 — ⑦" in out, "배턴이 다 있어도 게이트가 막으면 route 가 막는 단계를 먼저 보인다")
 
